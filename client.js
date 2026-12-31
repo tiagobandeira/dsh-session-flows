@@ -1792,10 +1792,7 @@ window.__ModuleLoader__.load({
       .sfp-queue-chip {
         align-self: flex-start;
         padding: 6px 12px;
-        border: 1px solid var(--dsw-alias-state-warn-primary);
         border-radius: 10px;
-        background: var(--dsw-alias-state-warn-secondary);
-        color: var(--dsw-alias-state-warn-primary);
         font: inherit;
         font-size: 12px;
         font-weight: 600;
@@ -5352,7 +5349,7 @@ window.__ModuleLoader__.load({
           queueKnown && queue.length > 0
             ? h('button', {
               type: 'button',
-              className: 'sfp-queue-chip',
+              className: 'sfp-button sfp-button-primary sfp-queue-chip',
               'aria-expanded': narrow ? mobileQueueOpen : undefined,
               onClick: () => {
                 if (narrow) setMobileQueueOpen(open => !open)
