@@ -25,6 +25,24 @@
     </header>
 
     <main>
+      <section id="auth-card" class="card" aria-labelledby="auth-title" hidden>
+        <div class="card-head">
+          <h2 id="auth-title">Conectar ao DSH</h2>
+        </div>
+        <p class="muted">Este app instalado tem uma sessão própria. Pareie-o com o DSH Web do computador para acessar seus fluxos.</p>
+        <p class="muted">No PC, abra <strong>Configurações → Remote connection → Pairing requests</strong> e aprove o pedido deste celular.</p>
+        <button id="pair-request" class="button" type="button">Parear este dispositivo</button>
+        <div id="pair-panel" hidden>
+          <p class="muted">Código de pareamento</p>
+          <code id="pair-code" class="pair-code"></code>
+          <p id="pair-status" class="pair-status" role="status" aria-live="polite"></p>
+          <p id="pair-countdown" class="muted" role="timer"></p>
+          <button id="pair-cancel" class="button button-secondary" type="button">Cancelar</button>
+        </div>
+        <p id="auth-message" class="muted" role="status" aria-live="polite"></p>
+      </section>
+
+      <div id="app-sections" hidden>
       <section class="card" aria-labelledby="connection-title">
         <div class="card-head">
           <h2 id="connection-title">Conexão</h2>
@@ -68,6 +86,7 @@
         <button id="install-button" class="button" type="button" hidden>Instalar aplicativo</button>
         <p id="ios-hint" class="muted" hidden>No iPhone: Compartilhar → Adicionar à Tela de Início.</p>
       </section>
+      </div>
 
       <a class="open-dsh" href="/">Abrir o DSH Web ↗</a>
     </main>

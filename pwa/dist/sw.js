@@ -1,4 +1,4 @@
-const CACHE = 'session-flows-shell-v1'
+const CACHE = 'session-flows-shell-v2'
 const SCOPE = '/session-flows-app/'
 const SHELL = [
   `${SCOPE}`,

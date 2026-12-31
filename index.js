@@ -477,7 +477,7 @@ export function apply(ctx, config) {
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
     path: PWA_ROUTE,
-    auth: 'required',
+    auth: 'anonymous',
     handler: servePwa,
   }), 'session-flows: serve the PWA')
 

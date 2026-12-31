@@ -219,6 +219,43 @@ main {
   outline-offset: 3px;
 }
 
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.button-secondary {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+#pair-panel {
+  margin-top: 14px;
+}
+
+.pair-code {
+  display: block;
+  margin: 8px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-align: center;
+}
+
+.pair-status {
+  margin-top: 8px;
+  color: var(--amber);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .open-dsh {
   margin-top: 4px;
   color: var(--blue);

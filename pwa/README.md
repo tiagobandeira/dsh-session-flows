@@ -9,27 +9,36 @@ The final screens will follow the prototypes in [`design/`](design/).
 
 ## Test on the phone
 
-1. Open DSH Web on the phone and authenticate/pair it (Remote connection).
-2. Open `https://<your-dsh-host>/session-flows-app/`.
-3. The page should show:
+1. Open `https://<your-dsh-host>/session-flows-app/`.
+2. Install it:
+   - Android/Chrome: menu → **Instalar app** or **Adicionar à tela inicial**.
+   - iPhone/Safari: **Compartilhar → Adicionar à Tela de Início**.
+3. Open it from the home-screen icon. The installed app has its own browser
+   cookie store, so it may ask to connect even if Chrome is already signed in.
+4. Tap **Parear este dispositivo**. A pairing code appears.
+5. On the PC, open DSH Web → **Settings → Remote connection → Pairing requests**
+   and approve this phone's request.
+6. The PWA polls the official DSH pairing endpoints, receives its own Remote
+   cookie, and should then show:
    - **Sessão do DSH:** autenticada
    - **API dos fluxos:** conectada
    - **Streaming:** conectado
    - **Service worker:** ativo
    - the list of flows.
-4. Install it:
-   - Android/Chrome: menu → **Instalar app** or **Adicionar à tela inicial**.
-   - iPhone/Safari: **Compartilhar → Adicionar à Tela de Início**.
-5. Open it from the home-screen icon, close it, reopen it, and check that the
-   DSH session still works and that the flow list still loads.
+7. Close and reopen it to confirm that the installed app keeps its session.
 
-If the page does not open or the app shows no session, first confirm that DSH
-Web is authenticated in the same browser/phone; the PWA uses the DSH Web session
-and does not have a separate login or token.
+The browser and installed PWA can use different cookie stores. If Chrome is
+already signed in but the installed app shows **Forbidden**, use the in-app
+pairing flow above; do not sign in only in the browser and assume the installed
+app inherits it.
 
 ## What this bootstrap tests
 
-- A route `/session-flows-app/` registered by the plugin with `auth: 'required'`.
+- A public static shell at `/session-flows-app/` (it contains no user data);
+  the DSH data API remains authenticated.
+- In-app pairing through the official DSH Remote connection endpoints
+  (`/pairing/request`, `/pairing/status`, `/pairing/cancel`), approved by a
+  signed-in owner under Settings → Remote connection → Pairing requests.
 - Same-origin access to `/api/session-flows` and `/session-flows-app/events`.
 - A service worker scoped to `/session-flows-app/` that caches only the app
   shell; API responses are never cached.
@@ -39,11 +48,16 @@ and does not have a separate login or token.
 
 ## Security notes
 
-- The route uses the DSH Web owner authentication; there is no new token and no
-  CORS.
+- The data APIs and SSE use the DSH owner authentication; there is no new token
+  and no CORS. The static PWA shell is intentionally public so the login/pairing
+  screen can load before authentication.
+- The PWA pairing uses the official DSH Remote connection flow: a request is
+  sent, a code is shown, and a signed-in owner must approve it on the PC. The
+  pairing secret is kept in memory and is never written to storage.
 - Tailscale Serve stays the only tunnel; do not use Funnel or expose the port.
 - The PWA shell is served from the same origin and has the same trust as a DSH
-  Web page. Keep dependencies minimal and avoid third-party scripts.
+  Web page, but contains no data and is not an authenticated surface. Keep
+  dependencies minimal and avoid third-party scripts.
 - No offline writes or offline approvals. Native DSH session approvals keep
   using DSH Web (the PWA can link to it).
 - The service worker never caches `/api/session-flows` responses.
