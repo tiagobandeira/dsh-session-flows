@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/cover.png" width="100%" alt="Session flows — multi-agent workflows for DeepSeek Harness" />
+</p>
+
 # Session flows
 
 A plugin for **DeepSeek Harness (DSH)** that turns real agent sessions into a

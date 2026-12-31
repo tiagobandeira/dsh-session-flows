@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/cover.png" width="100%" alt="Session flows — fluxos multiagente para o DeepSeek Harness" />
+</p>
+
 # Fluxos entre sessões
 
 Um plugin para o **DeepSeek Harness (DSH)** que transforma sessões reais de
