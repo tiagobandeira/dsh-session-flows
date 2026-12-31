@@ -228,6 +228,9 @@ window.__ModuleLoader__.load({
         codeBlock: '代码',
         chatSessionNotFound: '该会话已不可用。',
         newMessage: '新消息',
+        newMessages: '新消息',
+        today: '今天',
+        yesterday: '昨天',
         unreadCount: '未读：{count}',
         pendingCount: '等待：{count}',
         pendingShort: '等待 {count}',
@@ -481,6 +484,9 @@ window.__ModuleLoader__.load({
         codeBlock: 'Code',
         chatSessionNotFound: 'The session is no longer available.',
         newMessage: 'New message',
+        newMessages: 'New messages',
+        today: 'Today',
+        yesterday: 'Yesterday',
         unreadCount: 'Unread: {count}',
         pendingCount: 'Waiting: {count}',
         pendingShort: 'waiting {count}',
@@ -734,6 +740,9 @@ window.__ModuleLoader__.load({
         codeBlock: 'Código',
         chatSessionNotFound: 'A sessão não está mais disponível.',
         newMessage: 'Nova mensagem',
+        newMessages: 'Novas mensagens',
+        today: 'Hoje',
+        yesterday: 'Ontem',
         unreadCount: 'Não lidas: {count}',
         pendingCount: 'Aguardando: {count}',
         pendingShort: 'aguard. {count}',
@@ -1619,6 +1628,47 @@ window.__ModuleLoader__.load({
         margin: auto 0 0;
         padding: 0;
         list-style: none;
+      }
+      .sfp-group-date {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        margin: 4px 0 0;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .sfp-group-date::before,
+      .sfp-group-date::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--dsw-alias-border-l1);
+      }
+      .sfp-group-new {
+        position: sticky;
+        bottom: 6px;
+        align-self: center;
+        z-index: 2;
+        min-height: 30px;
+        padding: 4px 12px;
+        border: 1px solid var(--dsw-alias-border-l2);
+        border-radius: 999px;
+        background: var(--dsw-alias-bg-layer-2);
+        color: var(--dsw-alias-label-primary);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+        font: inherit;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .sfp-group-new:hover { background: var(--dsw-alias-bg-layer-1); }
+      .sfp-group-new:focus-visible {
+        outline: 2px solid var(--dsw-alias-brand-primary);
+        outline-offset: 2px;
       }
       .sfp-group-message {
         display: flex;
@@ -3363,6 +3413,24 @@ window.__ModuleLoader__.load({
       return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
     }
 
+    function activityDateKey(timestamp) {
+      const date = new Date(timestamp)
+      if (!Number.isFinite(date.getTime())) return ''
+      return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+    }
+
+    function formatActivityDate(t, timestamp, now = Date.now()) {
+      const date = new Date(timestamp)
+      if (!Number.isFinite(date.getTime())) return ''
+      const current = new Date(now)
+      const todayStart = new Date(current.getFullYear(), current.getMonth(), current.getDate()).getTime()
+      const dateStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+      const dayDiff = Math.round((todayStart - dateStart) / 86_400_000)
+      if (dayDiff === 0) return t('today')
+      if (dayDiff === 1) return t('yesterday')
+      return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+    }
+
     function summarizeGroupText(text, limit = 160) {
       let summary = typeof text === 'string' ? text : ''
       if (summary === '') return ''
@@ -4935,6 +5003,10 @@ window.__ModuleLoader__.load({
       narrow,
     }) {
       const headingRef = useRef(null)
+      const feedRef = useRef(null)
+      const feedAtBottomRef = useRef(true)
+      const lastFeedEventRef = useRef(null)
+      const [newFeedEvents, setNewFeedEvents] = useState(false)
       useEffect(() => {
         headingRef.current?.focus()
       }, [flow.id])
@@ -4945,6 +5017,46 @@ window.__ModuleLoader__.load({
       const messages = [...activityEvents].sort((left, right) => (
         left.createdAt - right.createdAt || String(left.id).localeCompare(String(right.id))
       ))
+
+      useEffect(() => {
+        lastFeedEventRef.current = null
+        feedAtBottomRef.current = true
+        setNewFeedEvents(false)
+      }, [flow.id])
+
+      useEffect(() => {
+        const node = feedRef.current
+        if (node === null) return
+        const last = messages[messages.length - 1]
+        const lastId = last === undefined ? null : last.id
+        const previous = lastFeedEventRef.current
+        lastFeedEventRef.current = lastId
+        if (lastId === null) return
+        if (previous === null) {
+          node.scrollTop = node.scrollHeight
+          feedAtBottomRef.current = true
+          return
+        }
+        if (previous === lastId) return
+        if (feedAtBottomRef.current) {
+          node.scrollTop = node.scrollHeight
+        } else {
+          setNewFeedEvents(true)
+        }
+      }, [messages, flow.id])
+
+      function handleFeedScroll(event) {
+        const node = event.currentTarget
+        const atBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 32
+        feedAtBottomRef.current = atBottom
+        if (atBottom) setNewFeedEvents(false)
+      }
+
+      function scrollFeedToBottom() {
+        const node = feedRef.current
+        if (node !== null) node.scrollTo({ top: node.scrollHeight, behavior: 'smooth' })
+        setNewFeedEvents(false)
+      }
 
       return h('section', {
         className: `sfp-card sfp-detail sfp-group-room${narrow ? ' sfp-group-room-narrow' : ''}`,
@@ -5006,7 +5118,7 @@ window.__ModuleLoader__.load({
                 className: 'sfp-button sfp-button-primary sfp-group-banner-button',
                 onClick: () => { onOpenAgent(agent.name) },
               }, t('groupOpen'))))),
-        h('div', { className: 'sfp-group-feed' },
+        h('div', { className: 'sfp-group-feed', ref: feedRef, onScroll: handleFeedScroll },
           h('h3', { className: 'sfp-sr-only' }, t('groupActivity')),
           activityLoading
             ? h('p', { className: 'sfp-inline-state' }, t('groupActivityLoading'))
@@ -5021,7 +5133,7 @@ window.__ModuleLoader__.load({
               : messages.length === 0
                 ? h('p', { className: 'sfp-inline-state' }, t('groupActivityEmpty'))
                 : h('ul', { className: 'sfp-group-messages' },
-                  messages.map((event) => {
+                  messages.map((event, index) => {
                     const actorAgentName = groupEventAgentName(event, 'actor')
                     const targetAgentName = groupEventAgentName(event, 'target')
                     const agentName = actorAgentName || targetAgentName
@@ -5037,7 +5149,18 @@ window.__ModuleLoader__.load({
                         ? actor
                         : `${actor} → ${target}`
                     const time = formatActivityTime(event.createdAt)
-                    return h('li', { key: event.id },
+                    const previous = index > 0 ? messages[index - 1] : null
+                    const showDate = previous === null
+                      || activityDateKey(previous.createdAt) !== activityDateKey(event.createdAt)
+                    return h(React.Fragment, { key: event.id },
+                      showDate
+                        ? h('li', {
+                          key: `date-${activityDateKey(event.createdAt)}-${index}`,
+                          className: 'sfp-group-date',
+                          role: 'separator',
+                        }, h('span', null, formatActivityDate(t, event.createdAt)))
+                        : null,
+                      h('li', { key: event.id },
                       h('button', {
                         type: 'button',
                         className: 'sfp-group-message',
@@ -5052,8 +5175,15 @@ window.__ModuleLoader__.load({
                         h('span', { className: 'sfp-group-message-meta' }, header),
                         h('span', { className: 'sfp-group-message-text' }, summarizeGroupText(event.text)),
                         h('span', { className: 'sfp-group-message-time' },
-                          isStatus ? t('groupUpdatedAt', { time }) : time))))
-                  }))))
+                          isStatus ? t('groupUpdatedAt', { time }) : time)))))
+                  })),
+          newFeedEvents
+            ? h('button', {
+              type: 'button',
+              className: 'sfp-group-new',
+              onClick: scrollFeedToBottom,
+            }, t('newMessages'), h('span', { 'aria-hidden': true }, ' ↓'))
+            : null))
     }
 
     function ContactDetail({

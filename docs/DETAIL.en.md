@@ -85,6 +85,10 @@ without opening every conversation.
   "origin → target" or "contact · state" header, a short plain-text summary
   (markdown stripped and truncated), and time. The full conversation remains in
   the contact chat; clicking the message opens it.
+- The feed groups messages by day with separators ("Today", "Yesterday", or the
+  date), opens at the latest message, and follows the bottom when new messages
+  arrive. If you are reading older history, a subtle new-messages notice appears
+  at the bottom; clicking it jumps to the end.
 - Agents publish short, human status notes with `session_flow_status` (up to 280
   characters), for example at start, blocker, handoff, or completion.
 - Clicking a circle, the banner, or a message opens the contact chat.

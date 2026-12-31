@@ -90,6 +90,10 @@ fazendo sem abrir cada conversa.
   cabeçalho "origem → destino" ou "contato · estado", um resumo curto em texto
   simples (markdown removido e truncado) e horário. O texto completo continua no
   chat do contato; clicar na mensagem abre essa conversa.
+- O feed agrupa as mensagens por dia com separadores ("Hoje", "Ontem" ou a data),
+  abre na mensagem mais recente e acompanha o fim quando chegam novas mensagens.
+  Se você estiver lendo o histórico mais antigo, aparece um aviso discreto de
+  novas mensagens no rodapé; clicar nele leva ao fim.
 - Os agentes publicam status curto e humano com `session_flow_status` (até 280
   caracteres), por exemplo no início, bloqueio, passagem ou conclusão.
 - Clicar em um círculo, no aviso ou em uma mensagem abre o chat do contato.
