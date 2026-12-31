@@ -130,6 +130,14 @@ can influence the language or tone of responses.
 - The Group avoids long content and markdown; the full conversation stays in the
   contact chat.
 
+## Contributing
+
+This is an early, single-maintainer project with no CI. Issues are welcome;
+direct pull requests are not accepted unless they solve an accepted issue.
+`main` holds the stable initial version and `dev` is the integration branch for
+accepted work. Forks for personal or company use are fine under MIT. Read
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Documentation
 
 - [Details in English](docs/DETAIL.en.md)

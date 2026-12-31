@@ -133,6 +133,14 @@ e os cabeçalhos das mensagens de fluxo ainda estão em português; o gerador de
 fluxo por IA segue o idioma do objetivo informado. Para usuários de outros
 idiomas, isso pode influenciar o idioma ou o tom das respostas.
 
+## Contribuindo
+
+Projeto inicial, mantido por uma pessoa, sem CI. Issues são bem-vindas; PRs
+diretos não são aceitos, a não ser que resolvam uma issue aceita. `main` guarda
+a versão estável inicial e `dev` é a branch de integração do trabalho aceito.
+Forks para uso pessoal ou empresarial são permitidos sob MIT. Leia
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Documentação
 
 - [Detalhes em português](docs/DETAIL.pt.md)
