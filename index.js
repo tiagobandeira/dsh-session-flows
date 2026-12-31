@@ -27,7 +27,7 @@ import { ensureFlowsDirectory, resolveFlowsDirectory } from './lib/storage.js'
 
 const ROUTE = '/api/session-flows'
 const PWA_ROUTE = '/session-flows-app'
-const PWA_DIRECTORY = fileURLToPath(new URL('./pwa/dist/', import.meta.url))
+const PWA_DIRECTORY = path.resolve(fileURLToPath(new URL('./pwa/dist/', import.meta.url)))
 const PWA_CONTENT_TYPES = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],
