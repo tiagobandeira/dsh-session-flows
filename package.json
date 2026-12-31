@@ -37,6 +37,7 @@
     "cordis.patch.yml",
     "docs",
     "scripts",
+    "pwa/dist",
     "locale",
     "icon.svg"
   ],

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f14">
+  <meta name="description" content="Session flows no celular: acompanhe fluxos, conversas e aprovações do DeepSeek Harness.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Session flows">
+  <link rel="manifest" href="/session-flows-app/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/session-flows-app/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/session-flows-app/app.css">
+  <title>Session flows</title>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <img class="brand-icon" src="/session-flows-app/icons/icon-192.png" width="48" height="48" alt="">
+      <div>
+        <h1>Session flows</h1>
+        <p class="muted">Seu projeto, no celular.</p>
+      </div>
+    </header>
+
+    <main>
+      <section class="card" aria-labelledby="connection-title">
+        <div class="card-head">
+          <h2 id="connection-title">Conexão</h2>
+          <span id="connection-pill" class="pill" data-tone="pending">Verificando</span>
+        </div>
+        <div class="rows">
+          <div class="row">
+            <span>Sessão do DSH</span>
+            <strong id="auth-status">—</strong>
+          </div>
+          <div class="row">
+            <span>API dos fluxos</span>
+            <strong id="api-status">—</strong>
+          </div>
+          <div class="row">
+            <span>Streaming</span>
+            <strong id="sse-status">—</strong>
+          </div>
+          <div class="row">
+            <span>Service worker</span>
+            <strong id="sw-status">—</strong>
+          </div>
+        </div>
+        <p id="connection-message" class="muted" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="flows-title">
+        <div class="card-head">
+          <h2 id="flows-title">Fluxos</h2>
+          <span id="flow-count" class="muted"></span>
+        </div>
+        <ul id="flow-list" class="flow-list"></ul>
+        <p id="flows-empty" class="muted" hidden>Nenhum fluxo carregado.</p>
+      </section>
+
+      <section class="card" aria-labelledby="install-title">
+        <div class="card-head">
+          <h2 id="install-title">Aplicativo</h2>
+        </div>
+        <p id="install-status" class="muted"></p>
+        <button id="install-button" class="button" type="button" hidden>Instalar aplicativo</button>
+        <p id="ios-hint" class="muted" hidden>No iPhone: Compartilhar → Adicionar à Tela de Início.</p>
+      </section>
+
+      <a class="open-dsh" href="/">Abrir o DSH Web ↗</a>
+    </main>
+  </div>
+  <script type="module" src="/session-flows-app/app.js"></script>
+</body>
+</html>

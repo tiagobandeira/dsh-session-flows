@@ -1,5 +1,9 @@
 /** Host half of the session-flow panel: reads workflow definitions and their Session metadata. */
 
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import { loadFlows, saveFlow } from './lib/flows.js'
 import { collectFlowMemberships } from './lib/bindings.js'
 import { createActiveFlowStore } from './lib/active-flow.js'
@@ -22,6 +26,24 @@ import { resolveFlowSessions } from './lib/resolve.js'
 import { ensureFlowsDirectory, resolveFlowsDirectory } from './lib/storage.js'
 
 const ROUTE = '/api/session-flows'
+const PWA_ROUTE = '/session-flows-app'
+const PWA_DIRECTORY = fileURLToPath(new URL('./pwa/dist/', import.meta.url))
+const PWA_CONTENT_TYPES = new Map([
+  ['.html', 'text/html; charset=utf-8'],
+  ['.css', 'text/css; charset=utf-8'],
+  ['.js', 'text/javascript; charset=utf-8'],
+  ['.webmanifest', 'application/manifest+json; charset=utf-8'],
+  ['.json', 'application/json; charset=utf-8'],
+  ['.png', 'image/png'],
+  ['.svg', 'image/svg+xml'],
+  ['.ico', 'image/x-icon'],
+])
+const PWA_SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+}
 const EVENTS_PATH = `${ROUTE}/events`
 const CONVERSATION_PATH = `${ROUTE}/conversation`
 const FLOWS_PATH = `${ROUTE}/flows`
@@ -452,6 +474,13 @@ export function apply(ctx, config) {
     },
   }), 'session-flows: route')
 
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'prefix',
+    path: PWA_ROUTE,
+    auth: 'required',
+    handler: servePwa,
+  }), 'session-flows: serve the PWA')
+
   async function handleSaveInstructions(req, res) {
     try {
       if (!requireAction(req, res, INSTRUCTIONS_ACTION)) return
@@ -715,6 +744,72 @@ function collectSessionIds(flows) {
     }
   }
   return ids
+}
+
+async function servePwa(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { ...PWA_SECURITY_HEADERS, Allow: 'GET, HEAD' })
+    res.end()
+    return
+  }
+
+  const url = new URL(req.url ?? '/', 'http://localhost')
+  if (url.pathname === PWA_ROUTE) {
+    res.writeHead(308, { ...PWA_SECURITY_HEADERS, Location: `${PWA_ROUTE}/` })
+    res.end()
+    return
+  }
+  if (!url.pathname.startsWith(`${PWA_ROUTE}/`)) {
+    pwaNotFound(res)
+    return
+  }
+
+  let relative
+  try {
+    relative = decodeURIComponent(url.pathname.slice(PWA_ROUTE.length))
+  } catch {
+    pwaNotFound(res)
+    return
+  }
+  if (relative === '' || relative === '/') relative = '/index.html'
+  if (relative.endsWith('/')) relative += 'index.html'
+
+  const target = path.resolve(PWA_DIRECTORY, `.${relative}`)
+  if (target !== PWA_DIRECTORY && !target.startsWith(PWA_DIRECTORY + path.sep)) {
+    pwaNotFound(res)
+    return
+  }
+
+  let data
+  try {
+    data = await readFile(target)
+  } catch (error) {
+    if (error?.code === 'ENOENT' && path.extname(relative) === '') {
+      try {
+        data = await readFile(path.join(PWA_DIRECTORY, 'index.html'))
+      } catch {
+        pwaNotFound(res)
+        return
+      }
+    } else {
+      pwaNotFound(res)
+      return
+    }
+  }
+
+  const contentType = PWA_CONTENT_TYPES.get(path.extname(relative).toLowerCase()) ?? 'application/octet-stream'
+  res.writeHead(200, {
+    ...PWA_SECURITY_HEADERS,
+    'Content-Type': contentType,
+    'Cache-Control': 'no-cache',
+  })
+  if (req.method === 'HEAD') res.end()
+  else res.end(data)
+}
+
+function pwaNotFound(res) {
+  res.writeHead(404, { ...PWA_SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
+  res.end('Not found')
 }
 
 function sendFailure(error) {
