@@ -1,0 +1,128 @@
+# Rodando o DSH Web e usando pelo celular
+
+> English: [WEB-MOBILE.md](WEB-MOBILE.md)
+
+Este guia é **opcional**. O plugin funciona em qualquer DSH Web; aqui está o
+caminho testado no Windows com **Tailscale Serve** e o pareamento do DSH, que é
+o jeito mais seguro de abrir a interface no celular sem expor sua máquina à
+internet.
+
+## O que você precisa
+
+- DeepSeek Harness `0.3.0-rc.2` no Windows (a instalação Desktop, usada pelo
+  script para subir o host Web).
+- Tailscale instalado e conectado no PC, com MagicDNS.
+- O plugin instalado no perfil `web` (se você usa o Web para o celular, não é o
+  mesmo perfil do Desktop).
+- Conta DeepSeek conectada no DSH, com um modelo da rota da conta selecionado
+  nas sessões dos agentes.
+
+Os scripts em [`scripts/windows`](../scripts/windows/) são um atalho para
+Windows. Em Linux/macOS, use os comandos manuais ao final.
+
+## Segurança: duas camadas diferentes
+
+Não confunda estas duas coisas:
+
+1. **Conta DeepSeek** — autentica o uso dos modelos e da IA. No DSH, entre na
+   conta e escolha um modelo da rota `deepseek-account`. Evite a rota
+   `deepseek-official` sem API key; ela falha com `MISSING_CREDENTIAL`.
+2. **Pareamento do DSH** — autoriza seu navegador/celular a abrir o host Web. No
+   Web, abra **Settings → Remote connection** e gere o QR code ou aprove o
+   pedido de pareamento. O celular entra por esse pareamento.
+
+O Tailscale Serve só publica o host dentro da sua tailnet. Não use Tailscale
+Funnel, não faça port forwarding e não abra a porta do DSH no roteador.
+
+## Início rápido no Windows
+
+1. Instale o plugin no perfil `web` (**Plugins → Add plugin** apontando para a
+   pasta do repositório).
+2. Feche o DeepSeek Harness Desktop por completo, inclusive o ícone na bandeja.
+   Desktop e host Web não devem operar as mesmas sessões ao mesmo tempo.
+3. Conecte o Tailscale no PC.
+4. Rode [`scripts/windows/start-mobile.cmd`](../scripts/windows/start-mobile.cmd).
+   Ele:
+   - sobe o host Web com `--profile web` em `127.0.0.1:3080`;
+   - configura `tailscale serve --bg --yes http://127.0.0.1:3080` (via UAC);
+   - descobre o nome MagicDNS e passa `--public-url` e `--trusted-host`;
+   - imprime a URL e o comando para parar.
+5. No PC, abra a URL tokenizada que o terminal imprimiu. No Web, abra
+   **Settings → Remote connection** e crie o QR code do seu celular.
+6. No celular, abra `https://<máquina>.<tailnet>.ts.net/`, faça o pareamento e
+   abra **Fluxos** na barra lateral.
+7. Para parar, rode
+   [`scripts/windows/stop-mobile.cmd`](../scripts/windows/stop-mobile.cmd).
+   Para reiniciar, `restart-mobile.cmd`.
+
+O script usa `start-mobile.ps1` e `tailscale-serve.ps1` na mesma pasta; mantenha
+os arquivos juntos.
+
+### Modo LAN e HTTP
+
+- `start-mobile.cmd -AllowLan` escuta em HTTP na rede local. Use só em rede
+  confiável.
+- `start-mobile.cmd -NoHttps` tenta o fallback HTTP pelo IP do Tailscale. O
+  tráfego continua criptografado pelo Tailscale, mas a instalação completa do
+  PWA precisa de HTTPS.
+- O caminho recomendado é o padrão: Tailscale Serve + HTTPS + pareamento.
+
+## O que o script faz por baixo
+
+O host Web precisa escutar apenas no loopback e ser publicado pelo Tailscale:
+
+```powershell
+tailscale serve --bg --yes http://127.0.0.1:3080
+tailscale status --json
+```
+
+O nome retornado em `Self.DNSName` é o host MagicDNS. O host Web é iniciado com
+os flags equivalentes a:
+
+```text
+--profile web --host 127.0.0.1 --port 3080
+--public-url https://<máquina>.<tailnet>.ts.net/
+--trusted-host <máquina>.<tailnet>.ts.net
+```
+
+O `start-mobile.ps1` encontra a instalação Desktop, usa o `bin.js` do DSH com
+`ELECTRON_RUN_AS_NODE=1` e faz essa sequência. Em Linux/macOS, use o comando de
+host Web da sua instalação do DSH com os mesmos flags e rode o `tailscale serve`
+manualmente.
+
+## Conta, modelos e agentes
+
+- Faça login na conta DeepSeek no DSH (Models/Account) e escolha o modelo da
+  conta nas sessões que serão usadas pelos agentes.
+- A geração de fluxo com IA usa o modelo configurado no DSH e cai para a rota
+  `deepseek-account` se a padrão não tiver credencial; isso **não** troca o
+  modelo das sessões dos agentes.
+- Se aparecer `MISSING_CREDENTIAL: no API key for provider route
+  "deepseek-official"`, troque o modelo da sessão para uma rota com conta
+  autenticada ou configure `DEEPSEEK_API_KEY` no DSH. A chave não vai para este
+  repositório.
+
+## Segurança no dia a dia
+
+- Use o pareamento por **Remote connection**; não compartilhe a URL tokenizada
+  do terminal.
+- Deixe o Tailscale Serve restrito aos seus dispositivos; não use Funnel.
+- Não rode o Desktop e o host Web ao mesmo tempo contra as mesmas sessões.
+- Fluxos, `.state`, credenciais e `.tailscale-serve.json` ficam no perfil do
+  usuário. Não commite isso.
+- Pedidos de ação feitos por agentes passam pela sua confirmação no painel; a
+  sessão de destino ainda pode pedir aprovação nativa do DSH.
+- Feche a sessão/o host Web quando não estiver usando, especialmente em
+  máquinas compartilhadas.
+
+## Problemas comuns
+
+| Sintoma | O que verificar |
+|---|---|
+| “Tailscale is not connected” | Conecte o cliente Tailscale no PC e tente de novo. |
+| Porta em uso | Rode `stop-mobile.cmd` antes; o script informa o PID. |
+| “Close DeepSeek Harness completely” | Feche o Desktop e o ícone na bandeja. |
+| QR não funciona | Abra o Web no PC, entre em **Settings → Remote connection** e gere/aprove o pareamento. |
+| PWA não instala | O PWA precisa de HTTPS; use o caminho Tailscale Serve, não `-NoHttps`/`-AllowLan`. |
+| Modelo falha com credencial | Selecione uma rota da conta DeepSeek ou configure a API key no DSH. |
+| O plugin não aparece | Confirme que ele foi instalado no perfil `web` e habilitado; abra **Fluxos**. |

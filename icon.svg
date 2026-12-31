@@ -1,0 +1,16 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sfp-bubble-blue" x1="4" y1="6.5" x2="19" y2="19" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7AB8F2"/>
+      <stop offset="1" stop-color="#5279D8"/>
+    </linearGradient>
+    <linearGradient id="sfp-bubble-violet" x1="17" y1="18" x2="32" y2="30.5" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#AA9AE6"/>
+      <stop offset="1" stop-color="#7A71CC"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="6.5" width="15" height="10.5" rx="4.5" fill="url(#sfp-bubble-blue)"/>
+  <path d="M8.5 16.5V21L13.5 16.5H8.5Z" fill="url(#sfp-bubble-blue)"/>
+  <rect x="17" y="18" width="15" height="10.5" rx="4.5" fill="url(#sfp-bubble-violet)"/>
+  <path d="M27.5 28.5V32L22.5 28.5H27.5Z" fill="url(#sfp-bubble-violet)"/>
+</svg>

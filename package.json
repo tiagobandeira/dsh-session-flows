@@ -1,0 +1,58 @@
+{
+  "name": "@local/dsh-session-flows",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cross-session workflow panel for DeepSeek Harness.",
+  "license": "MIT",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "session-flows"
+  ],
+  "homepage": "https://github.com/tiagobandeira/dsh-session-flows#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tiagobandeira/dsh-session-flows.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tiagobandeira/dsh-session-flows/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "examples",
+    "cordis.patch.yml",
+    "docs",
+    "scripts",
+    "locale",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session flows",
+    "description": "Reads cross-workspace session workflows, injects each flow's prompt, adds an in-chat composer with mentions, gives agents asynchronous flow tools, and shows unread notifications, durable pending requests, and a sidebar counter.",
+    "detail": "docs/DETAIL.en.md"
+  }
+}

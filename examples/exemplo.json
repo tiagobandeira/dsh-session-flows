@@ -1,0 +1,54 @@
+{
+  "name": "Botão do formulário",
+  "instructions": "Mantenha as mensagens curtas e registre as decisões importantes no próprio trabalho.",
+  "agents": [
+    {
+      "name": "Orquestrador",
+      "role": "Planeja o trabalho e distribui as tarefas.",
+      "sessions": [
+        {
+          "label": "planejar o form",
+          "workspace": "C:\\Users\\tiago\\Workspace\\DSH Manager Plugin",
+          "session": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "label": "organizar entregas",
+          "workspace": "C:\\Users\\tiago\\Workspace\\DSH Manager Plugin",
+          "session": "22222222-2222-4222-8222-222222222222"
+        }
+      ]
+    },
+    {
+      "name": "Backend",
+      "role": "Define o contrato e implementa a API.",
+      "sessions": [
+        {
+          "label": "contrato do formulário",
+          "workspace": "C:\\Users\\tiago\\Workspace\\formulario-api",
+          "session": "33333333-3333-4333-8333-333333333333"
+        },
+        {
+          "label": "endpoint de contatos",
+          "workspace": "C:\\Users\\tiago\\Workspace\\formulario-api",
+          "session": "44444444-4444-4444-8444-444444444444"
+        }
+      ]
+    },
+    {
+      "name": "Frontend",
+      "role": "Implementa o layout e o envio do formulário.",
+      "sessions": [
+        {
+          "label": "cor e layout",
+          "workspace": "C:\\Users\\tiago\\Workspace\\formulario-web",
+          "session": "55555555-5555-4555-8555-555555555555"
+        },
+        {
+          "label": "estados de envio",
+          "workspace": "C:\\Users\\tiago\\Workspace\\formulario-web",
+          "session": "66666666-6666-4666-8666-666666666666"
+        }
+      ]
+    }
+  ]
+}

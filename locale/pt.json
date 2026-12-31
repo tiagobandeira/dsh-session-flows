@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Fluxos entre sessões",
+    "description": "Lê fluxos entre sessões, injeta o prompt do fluxo, conversa pelo chat com menções, oferece ferramentas assíncronas entre agentes e mostra notificações de mensagens não lidas, solicitações em andamento persistentes e o contador na barra lateral.",
+    "detail": "docs/DETAIL.pt.md"
+  }
+}
