@@ -39,6 +39,10 @@ All notable changes to Session flows are documented here. The format follows
   definitions, instead of being compared with the process working directory.
 - When several workspaces share a main directory, flow resolution uses the first
   in registry order, matching DSH's own directory lookup.
+- Remote activation now reads the Tailscale Serve helper result even when an
+  older helper writes a UTF-8 BOM. The helper writes the result without a BOM,
+  and failure to remove the legacy 8443 handler no longer hides a successful
+  Serve configuration.
 
 ## [0.1.0]
 
