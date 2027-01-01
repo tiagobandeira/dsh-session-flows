@@ -16,6 +16,8 @@ window.__ModuleLoader__.load({
     const ACTIVITY_PATH = `${API_URL}/activity`
     const SESSIONS_PATH = `${API_URL}/sessions`
     const GENERATE_PATH = `${API_URL}/generate`
+    const PWA_STATUS_PATH = `${API_URL}/pwa-status`
+    const PWA_QR_PATH = `${API_URL}/pwa-qr`
     const ACTIONS_DECIDE_PATH = `${API_URL}/actions/decide`
     const PROMPT_PATH = `${API_URL}/prompt`
     const QUEUE_PATH = `${API_URL}/queue`
@@ -284,6 +286,27 @@ window.__ModuleLoader__.load({
         sendBusy: '会话暂时无法接受消息。',
         sendUncertain: '无法确认发送结果。请重试；同一消息不会重复发送。',
         queueCancelled: '消息已从队列移除。',
+        pwaOpen: '打开 PWA',
+        pwaTitle: '打开 Session Flows',
+        pwaDescription: 'PWA 由当前 DSH Web 主机在 /session-flows-app/ 提供。',
+        pwaOpenPc: '在此电脑打开',
+        pwaCopy: '复制链接',
+        pwaCopied: '链接已复制。',
+        pwaCopyFailed: '无法复制。请选择链接手动复制。',
+        pwaLinkLabel: 'PWA 链接',
+        pwaQrLabel: '在手机上打开 PWA 的二维码',
+        pwaQrUnavailable: '二维码未加载。请刷新此页面或重启 Host。',
+        pwaLocalWarning: '当前是本地地址。要在手机使用，请通过公共 HTTPS 地址（例如 Tailscale）访问 DSH Web，或配置该访问方式。',
+        pwaPublicAccess: '检测到公共 DSH Web 地址。',
+        pwaLocalAccess: 'DSH Web 仅在本地：手机无法访问此地址。',
+        pwaStatus: '状态',
+        pwaRouteActive: '此主机上的 PWA 路由已启用。',
+        pwaProxyActive: '本地 Android 代理已在端口 {port} 上运行。',
+        pwaProxyInactive: '本地 Android 代理未运行。',
+        pwaProxyUnknown: '本地 Android 代理：状态不可用。',
+        pwaStatusFailed: '无法读取完整的主机状态。',
+        pwaPairingNote: '二维码只打开 PWA。手机首次访问仍使用 DSH 官方配对流程。',
+        pwaClose: '关闭',
       },
       en: {
         panel: 'Flows',
@@ -540,6 +563,27 @@ window.__ModuleLoader__.load({
         sendBusy: 'The session did not accept the message now.',
         sendUncertain: 'Could not confirm the send. Try again; the same message will not be duplicated.',
         queueCancelled: 'Message removed from the queue.',
+        pwaOpen: 'Open PWA',
+        pwaTitle: 'Open Session Flows',
+        pwaDescription: 'The PWA is served by this same DSH Web host at /session-flows-app/.',
+        pwaOpenPc: 'Open on this computer',
+        pwaCopy: 'Copy link',
+        pwaCopied: 'Link copied.',
+        pwaCopyFailed: 'Could not copy. Select the link and copy it manually.',
+        pwaLinkLabel: 'PWA link',
+        pwaQrLabel: 'QR code to open the PWA on your phone',
+        pwaQrUnavailable: 'The QR did not load. Refresh this page or restart the Host.',
+        pwaLocalWarning: 'This is a local address. To use the phone, open DSH Web through a public HTTPS address such as Tailscale, or configure that exposure.',
+        pwaPublicAccess: 'Public DSH Web address detected.',
+        pwaLocalAccess: 'DSH Web is local: the phone cannot reach this address.',
+        pwaStatus: 'Status',
+        pwaRouteActive: 'PWA route active on this host.',
+        pwaProxyActive: 'Local Android proxy active on port {port}.',
+        pwaProxyInactive: 'Local Android proxy is not running.',
+        pwaProxyUnknown: 'Local Android proxy: status unavailable.',
+        pwaStatusFailed: 'Could not read the full host status.',
+        pwaPairingNote: 'The QR opens the PWA. The first phone access still uses the official DSH pairing flow.',
+        pwaClose: 'Close',
       },
       pt: {
         panel: 'Fluxos',
@@ -796,6 +840,27 @@ window.__ModuleLoader__.load({
         sendBusy: 'A sessão não aceitou a mensagem agora.',
         sendUncertain: 'Não foi possível confirmar o envio. Tente novamente; a mesma mensagem não será duplicada.',
         queueCancelled: 'Mensagem removida da fila.',
+        pwaOpen: 'Abrir PWA',
+        pwaTitle: 'Abrir Session Flows',
+        pwaDescription: 'A PWA é servida por este mesmo host DSH Web em /session-flows-app/.',
+        pwaOpenPc: 'Abrir neste computador',
+        pwaCopy: 'Copiar link',
+        pwaCopied: 'Link copiado.',
+        pwaCopyFailed: 'Não foi possível copiar. Selecione o link e copie manualmente.',
+        pwaLinkLabel: 'Link da PWA',
+        pwaQrLabel: 'QR para abrir a PWA no celular',
+        pwaQrUnavailable: 'O QR não carregou. Atualize esta página ou reinicie o Host.',
+        pwaLocalWarning: 'Este endereço é local. Para o celular, acesse o DSH Web por um endereço HTTPS público, como o Tailscale, ou configure essa exposição.',
+        pwaPublicAccess: 'Endereço público do DSH Web detectado.',
+        pwaLocalAccess: 'DSH Web local: o celular não alcança este endereço.',
+        pwaStatus: 'Status',
+        pwaRouteActive: 'Rota da PWA ativa neste host.',
+        pwaProxyActive: 'Proxy local (Android) ativo na porta {port}.',
+        pwaProxyInactive: 'Proxy local (Android) não está rodando.',
+        pwaProxyUnknown: 'Proxy local (Android): status indisponível.',
+        pwaStatusFailed: 'Não foi possível consultar o status completo do host.',
+        pwaPairingNote: 'O QR abre a PWA. O primeiro acesso do celular continua usando o pareamento oficial do DSH.',
+        pwaClose: 'Fechar',
       },
     }
 
@@ -2994,6 +3059,24 @@ window.__ModuleLoader__.load({
         strokeWidth: '1.7',
         strokeLinecap: 'round',
         strokeLinejoin: 'round',
+      }))
+    }
+
+    function PwaIcon({ size = 14 }) {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: size,
+        height: size,
+        fill: 'none',
+        'aria-hidden': true,
+        focusable: 'false',
+      },
+      h('circle', { cx: '12', cy: '12', r: '9', stroke: 'currentColor', strokeWidth: '1.7' }),
+      h('path', {
+        d: 'M3 12h18M12 3c3.5 3.8 3.5 14.2 0 18M12 3c-3.5 3.8-3.5 14.2 0 18',
+        stroke: 'currentColor',
+        strokeWidth: '1.5',
+        strokeLinecap: 'round',
       }))
     }
 
@@ -6334,6 +6417,349 @@ window.__ModuleLoader__.load({
               }, saving ? t('savingFlow') : t('saveFlow'))))))
     }
 
+    function isLoopbackHostname(hostname) {
+      const host = String(hostname ?? '').toLocaleLowerCase().replace(/^\[|\]$/g, '')
+      return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.localhost')
+    }
+
+    function pwaPhoneUrl(publicUrl, currentUrl) {
+      if (typeof publicUrl === 'string' && /^https?:\/\//i.test(publicUrl)) {
+        try {
+          return new URL('session-flows-app/', publicUrl).href
+        } catch {
+          // Fall back to the address the browser is already using.
+        }
+      }
+      return currentUrl
+    }
+
+    const PWA_DIALOG_CSS = String.raw`
+      .sfp-pwa-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.45);
+      }
+      .sfp-pwa-dialog {
+        box-sizing: border-box;
+        width: min(440px, 100%);
+        max-height: min(90vh, 760px);
+        overflow: auto;
+        padding: 18px;
+        border: 1px solid var(--dsw-alias-border-l2);
+        border-radius: 16px;
+        background: var(--dsw-alias-bg-base);
+        color: var(--dsw-alias-label-primary);
+        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+      }
+      .sfp-pwa-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .sfp-pwa-head h2 {
+        margin: 0;
+        font-size: 18px;
+        line-height: 1.25;
+      }
+      .sfp-pwa-close {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 24px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .sfp-pwa-close:hover { background: var(--dsw-alias-bg-layer-2); }
+      .sfp-pwa-copy {
+        margin: 8px 0 14px;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .sfp-pwa-qr-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 12px;
+        border: 1px solid var(--dsw-alias-border-l1);
+        border-radius: 14px;
+        background: #ffffff;
+      }
+      .sfp-pwa-qr-wrap img {
+        display: block;
+        width: 220px;
+        height: 220px;
+        image-rendering: pixelated;
+      }
+      .sfp-pwa-caption {
+        margin: 8px 0 14px;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 12px;
+        line-height: 1.4;
+        text-align: center;
+      }
+      .sfp-pwa-warning {
+        margin: 0 0 14px;
+        padding: 12px;
+        border: 1px solid var(--dsw-alias-border-l2);
+        border-radius: 12px;
+        background: var(--dsw-alias-bg-layer-1);
+        color: var(--dsw-alias-label-primary);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .sfp-pwa-label {
+        display: block;
+        margin: 4px 0 6px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .sfp-pwa-link-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .sfp-pwa-input {
+        flex: 1;
+        min-width: 0;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid var(--dsw-alias-border-l2);
+        border-radius: 9px;
+        background: var(--dsw-alias-bg-layer-1);
+        color: var(--dsw-alias-label-primary);
+        font: inherit;
+        font-size: 12px;
+      }
+      .sfp-pwa-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .sfp-pwa-error {
+        margin: 8px 0 0;
+        color: var(--dsw-alias-state-error-primary, var(--dsw-alias-label-secondary));
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      .sfp-pwa-status {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin: 16px 0 12px;
+        padding: 12px;
+        border: 1px solid var(--dsw-alias-border-l1);
+        border-radius: 12px;
+        background: var(--dsw-alias-bg-layer-1);
+        color: var(--dsw-alias-label-secondary);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      .sfp-pwa-status-title {
+        color: var(--dsw-alias-label-primary);
+        font-weight: 600;
+      }
+      .sfp-pwa-status-row {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .sfp-pwa-dot {
+        flex: none;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--dsw-alias-label-tertiary);
+      }
+      .sfp-pwa-dot.is-ok { background: var(--dsw-alias-state-business-primary, #22c55e); }
+      .sfp-pwa-dot.is-error { background: var(--dsw-alias-state-error-primary, #ff8a8a); }
+      .sfp-pwa-note {
+        margin: 0;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+    `
+
+    async function copyPwaLink(value) {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(value)
+        return
+      }
+      const textarea = document.createElement('textarea')
+      textarea.value = value
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      const copied = document.execCommand('copy')
+      textarea.remove()
+      if (!copied) throw new Error('copy failed')
+    }
+
+    function PwaDialog({ t, onClose }) {
+      const [status, setStatus] = useState(null)
+      const [statusError, setStatusError] = useState(false)
+      const [qrFailed, setQrFailed] = useState(false)
+      const [copied, setCopied] = useState(false)
+      const [copyFailed, setCopyFailed] = useState(false)
+
+      useEffect(() => {
+        let alive = true
+        fetchJson(PWA_STATUS_PATH)
+          .then((payload) => {
+            if (alive) setStatus(payload)
+          })
+          .catch(() => {
+            if (alive) setStatusError(true)
+          })
+        return () => {
+          alive = false
+        }
+      }, [])
+
+      useEffect(() => {
+        const onKey = (event) => {
+          if (event.key === 'Escape') onClose()
+        }
+        document.addEventListener('keydown', onKey)
+        return () => document.removeEventListener('keydown', onKey)
+      }, [onClose])
+
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
+      const currentUrl = origin === '' ? '/session-flows-app/' : `${origin}/session-flows-app/`
+      const publicUrl = status !== null && typeof status.publicUrl === 'string' && /^https?:\/\//i.test(status.publicUrl)
+        ? status.publicUrl
+        : null
+      let currentLocal = true
+      try {
+        currentLocal = isLoopbackHostname(new URL(currentUrl).hostname)
+      } catch {
+        currentLocal = true
+      }
+      // Prefer the address the browser is actually using when it is already
+      // public. The DSH public URL is only needed to build a phone QR while the
+      // PC is opened on localhost.
+      const phoneUrl = currentLocal ? pwaPhoneUrl(publicUrl, currentUrl) : currentUrl
+      let phoneLocal = true
+      try {
+        phoneLocal = isLoopbackHostname(new URL(phoneUrl).hostname)
+      } catch {
+        phoneLocal = true
+      }
+      const proxy = status !== null && status.edgeProxy !== null && typeof status.edgeProxy === 'object'
+        ? status.edgeProxy
+        : null
+      const proxyRunning = proxy?.running === true
+      const proxyPort = Number.isFinite(proxy?.port) ? proxy.port : 3098
+      const qrSrc = `${PWA_QR_PATH}?url=${encodeURIComponent(phoneUrl)}`
+
+      async function copyLink() {
+        try {
+          await copyPwaLink(phoneUrl)
+          setCopied(true)
+          setCopyFailed(false)
+        } catch {
+          setCopyFailed(true)
+        }
+      }
+
+      return h(React.Fragment, null,
+        h('style', null, PWA_DIALOG_CSS),
+        h('div', {
+          className: 'sfp-pwa-overlay',
+          onMouseDown: (event) => {
+            if (event.target === event.currentTarget) onClose()
+          },
+        },
+        h('div', {
+          className: 'sfp-pwa-dialog',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-labelledby': 'sfp-pwa-title',
+        },
+        h('div', { className: 'sfp-pwa-head' },
+          h('h2', { id: 'sfp-pwa-title' }, t('pwaTitle')),
+          h('button', {
+            type: 'button',
+            className: 'sfp-pwa-close',
+            onClick: onClose,
+            'aria-label': t('pwaClose'),
+          }, '×')),
+        h('p', { className: 'sfp-pwa-copy' }, t('pwaDescription')),
+        phoneLocal
+          ? h('div', { className: 'sfp-pwa-warning' }, t('pwaLocalWarning'))
+          : h(React.Fragment, null,
+            h('div', { className: 'sfp-pwa-qr-wrap' },
+              h('img', {
+                src: qrSrc,
+                alt: t('pwaQrLabel'),
+                onError: () => setQrFailed(true),
+              })),
+            h('p', { className: 'sfp-pwa-caption' }, t('pwaQrLabel')),
+            qrFailed ? h('p', { className: 'sfp-pwa-error' }, t('pwaQrUnavailable')) : null),
+        h('label', { className: 'sfp-pwa-label', htmlFor: 'sfp-pwa-link' }, t('pwaLinkLabel')),
+        h('div', { className: 'sfp-pwa-link-row' },
+          h('input', {
+            id: 'sfp-pwa-link',
+            className: 'sfp-pwa-input',
+            type: 'text',
+            readOnly: true,
+            value: phoneUrl,
+            onFocus: (event) => event.currentTarget.select(),
+          }),
+          h('button', {
+            type: 'button',
+            className: 'sfp-button',
+            onClick: () => { void copyLink() },
+          }, copied ? t('pwaCopied') : t('pwaCopy'))),
+        copyFailed ? h('p', { className: 'sfp-pwa-error' }, t('pwaCopyFailed')) : null,
+        h('div', { className: 'sfp-pwa-actions' },
+          h('a', {
+            className: 'sfp-button sfp-button-primary',
+            href: currentUrl,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+          },
+          h(ExternalIcon, { size: 14 }),
+          h('span', null, t('pwaOpenPc')))),
+        h('div', { className: 'sfp-pwa-status' },
+          h('span', { className: 'sfp-pwa-status-title' }, t('pwaStatus')),
+          h('div', { className: 'sfp-pwa-status-row' },
+            h('span', { className: 'sfp-pwa-dot is-ok', 'aria-hidden': true }),
+            h('span', null, t('pwaRouteActive'))),
+          h('div', { className: 'sfp-pwa-status-row' },
+            h('span', {
+              className: `sfp-pwa-dot${statusError || status === null ? '' : proxyRunning ? ' is-ok' : ' is-error'}`,
+              'aria-hidden': true,
+            }),
+            h('span', null,
+              statusError || status === null
+                ? t('pwaProxyUnknown')
+                : proxyRunning
+                  ? t('pwaProxyActive', { port: proxyPort })
+                  : t('pwaProxyInactive'))),
+          h('div', { className: 'sfp-pwa-status-row' },
+            h('span', {
+              className: `sfp-pwa-dot${phoneLocal ? '' : ' is-ok'}`,
+              'aria-hidden': true,
+            }),
+            h('span', null, phoneLocal ? t('pwaLocalAccess') : t('pwaPublicAccess'))),
+          statusError ? h('div', { className: 'sfp-pwa-status-row' }, h('span', null, t('pwaStatusFailed'))) : null),
+        h('p', { className: 'sfp-pwa-note' }, t('pwaPairingNote')))))
+    }
+
     function SessionFlowsPanel({ t, useMediaQuery, useSessions, openSession }) {
       const sessionList = useSessions(state => state)
       const sessionTitles = useMemo(() => {
@@ -6371,6 +6797,7 @@ window.__ModuleLoader__.load({
       const [instructionDrafts, setInstructionDrafts] = useState(readStoredInstructionDrafts)
       const [instructionStatus, setInstructionStatus] = useState({})
       const [notifications, setNotifications] = useState({ unread: [], pending: [], actions: [], loaded: false })
+      const [pwaOpen, setPwaOpen] = useState(false)
       const [notificationTick, setNotificationTick] = useState(0)
       const [openedUnreadIds, setOpenedUnreadIds] = useState({})
       const [pageVisible, setPageVisible] = useState(() => (
@@ -7250,6 +7677,13 @@ window.__ModuleLoader__.load({
                   h('h1', { className: 'sfp-title', ref: titleRef, tabIndex: -1 }, t('title')),
                   h('p', { className: 'sfp-subtitle' }, t('subtitle'))))),
             h('div', { className: 'sfp-actions' },
+              h('button', {
+                type: 'button',
+                className: 'sfp-button',
+                'aria-haspopup': 'dialog',
+                'aria-expanded': pwaOpen,
+                onClick: () => setPwaOpen(true),
+              }, h(PwaIcon, { size: 14 }), h('span', null, t('pwaOpen'))),
               editor === null && data !== null && !data.missing
                 ? h('button', {
                   type: 'button',
@@ -7280,6 +7714,12 @@ window.__ModuleLoader__.load({
             t,
             action: notifications.actions[0],
             onDecided: () => setNotificationTick(previous => previous + 1),
+          })
+          : null,
+        pwaOpen
+          ? h(PwaDialog, {
+            t,
+            onClose: () => setPwaOpen(false),
           })
           : null)
     }

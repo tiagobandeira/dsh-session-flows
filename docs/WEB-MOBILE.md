@@ -7,10 +7,26 @@ internet.
 
 > Português: [WEB-MOBILE.pt.md](WEB-MOBILE.pt.md)
 
+## If you already use DSH Web
+
+If you already run DSH Web and can reach it from your devices over HTTPS, you
+do **not** need the Windows helper or this guide's scripts. Install the plugin
+in that profile and open its panel; use **Abrir PWA** for the link, the QR for
+the phone, and the status of the local Android proxy. The PWA is a route of the
+existing host (`/session-flows-app/`), not another server. The QR only opens
+that route; it has no login token and does not replace the official DSH pairing
+flow.
+
+The helper below is for the Desktop-first case: you normally use DSH Desktop
+and want a separate Web host that the phone can reach. It starts that host,
+configures Tailscale Serve, and must close Desktop first because Desktop and
+Web must not operate the same sessions at the same time. Installing the plugin
+itself never requires this helper.
+
 ## Requirements
 
-- DeepSeek Harness `0.3.0-rc.2` on Windows (the Desktop installation, used by
-  the script to start the Web host).
+- DeepSeek Harness `0.3.0-rc.2` (the Desktop installation on Windows is needed
+  only by the optional helper).
 - Tailscale installed and connected on the PC, with MagicDNS.
 - The plugin installed in the `web` profile (the Web profile for the phone is
   not the same as the Desktop profile).
@@ -52,8 +68,14 @@ your router.
    - prints the DSH Web and Session flows PWA URLs and the command to stop.
 5. On the PC, open the tokenized URL printed by the terminal. In the Web UI,
    open **Settings → Remote connection** and create the QR code for your phone.
+   In the **Session flows** panel, **Abrir PWA** shows the PWA link, the PWA QR
+   for the phone, and the local Android proxy status. The PWA QR is only a
+   shortcut to `/session-flows-app/`; it does not replace the pairing QR.
 6. On the phone, open `https://<machine>.<tailnet>.ts.net/`, complete the
    pairing, and open **Session flows** in the sidebar.
+   Alternatively, scan the **Abrir PWA** QR from the plugin; it opens
+   `/session-flows-app/` directly. If the phone is not paired yet, pair inside
+   the PWA.
    For the **Session flows app on Android**, install from the public route on
    the default origin: `https://<machine>.<tailnet>.ts.net/session-flows-app/`.
    While signed out, `/` is the DSH login page, not this PWA; the route is the

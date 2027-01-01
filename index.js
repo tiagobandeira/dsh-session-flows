@@ -12,6 +12,7 @@ import { createFlowSession, listFlowCatalog } from './lib/flow-admin.js'
 import { generateFlowProposal } from './lib/ai-flow.js'
 import { createModelStore } from './lib/models.js'
 import { createExploreStore, generateExploreSuggestion } from './lib/explore.js'
+import { createPwaQrSvg } from './lib/pwa-qr.js'
 import {
   isManagedFlowMessage,
   MAX_MESSAGE_LENGTH,
@@ -31,6 +32,8 @@ import { startDshEdgeProxy } from './edge-proxy.js'
 
 const ROUTE = '/api/session-flows'
 const PWA_ROUTE = '/session-flows-app'
+const PWA_STATUS_PATH = `${ROUTE}/pwa-status`
+const PWA_QR_PATH = `${ROUTE}/pwa-qr`
 const PWA_DIRECTORY = path.resolve(fileURLToPath(new URL('./pwa/dist/', import.meta.url)))
 const PWA_CONTENT_TYPES = new Map([
   ['.html', 'text/html; charset=utf-8'],
@@ -129,6 +132,7 @@ export function apply(ctx, config) {
   const statusRefreshing = new Set()
   const statusRefreshTimers = new Map()
   const activeFlow = createActiveFlowStore()
+  let edgeProxyServer = null
   const modelStore = createModelStore({ flowsDirectory, ctx })
   const exploreStore = createExploreStore({ flowsDirectory, ctx })
   const exploreJobs = new Map()
@@ -556,6 +560,28 @@ export function apply(ctx, config) {
         return
       }
 
+      if (url.pathname === PWA_STATUS_PATH) {
+        sendJson(res, 200, pwaStatus())
+        return
+      }
+
+      if (url.pathname === PWA_QR_PATH) {
+        try {
+          const svg = createPwaQrSvg(url.searchParams.get('url') ?? '')
+          res.writeHead(200, {
+            'Content-Type': 'image/svg+xml; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+          })
+          res.end(svg)
+        } catch (error) {
+          sendJson(res, Number.isInteger(error?.status) ? error.status : 400, {
+            error: typeof error?.code === 'string' ? error.code : 'pwa-qr-failed',
+          })
+        }
+        return
+      }
+
       sendJson(res, 404, { error: 'not-found' })
     },
   }), 'session-flows: route')
@@ -567,6 +593,28 @@ export function apply(ctx, config) {
     handler: servePwa,
   }), 'session-flows: serve the PWA')
 
+  function pwaStatus() {
+    const raw = typeof process.env.DSH_WEB_URL === 'string' ? process.env.DSH_WEB_URL.trim() : ''
+    let publicUrl = null
+    if (raw !== '') {
+      try {
+        const parsed = new URL(raw)
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') publicUrl = parsed.href
+      } catch {
+        publicUrl = null
+      }
+    }
+    return {
+      route: `${PWA_ROUTE}/`,
+      profile: typeof process.env.DSH_PROFILE === 'string' ? process.env.DSH_PROFILE : null,
+      publicUrl,
+      edgeProxy: {
+        port: Number(process.env.DSH_SESSION_FLOWS_EDGE_PORT ?? 3098),
+        running: edgeProxyServer?.listening === true,
+      },
+    }
+  }
+
   ctx.effect(() => {
     let server
     let timer
@@ -575,6 +623,7 @@ export function apply(ctx, config) {
       if (closed) return
       try {
         server = startDshEdgeProxy({ targetOrigin: ctx.webServer.getOrigin(), logger: ctx.logger })
+        edgeProxyServer = server
       } catch {
         timer = setTimeout(start, 250)
       }
@@ -584,6 +633,7 @@ export function apply(ctx, config) {
       closed = true
       if (timer !== undefined) clearTimeout(timer)
       server?.close()
+      if (edgeProxyServer === server) edgeProxyServer = null
     }
   }, 'session-flows: normalize Android PWA navigation')
 

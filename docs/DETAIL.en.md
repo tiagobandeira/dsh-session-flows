@@ -7,6 +7,15 @@ flow prompt into each agent's context, gives agents flow tools for asynchronous
 agent-to-agent conversations, and shows unread-message and pending-request
 notifications.
 
+## PWA shortcut
+
+The panel header has **Open PWA**. It shows the link to the PWA route of this
+DSH Web host (`/session-flows-app/`), a locally generated QR for the phone, and
+whether the local Android proxy is running. The QR has no login token and is not
+the DSH pairing QR. The plugin does not start or stop the DSH host. If the host
+is accessed through a public address known to DSH, the QR uses it; otherwise the
+dialog shows the local link and warns that the phone cannot reach it.
+
 ## Contact chat
 
 - The session selector is a set of **scrollable tabs**; each tab shows the session

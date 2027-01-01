@@ -70,9 +70,20 @@ the plugin, and open **Session flows** in the sidebar.
 
 The package is not on npm yet; install it from the clone/local folder.
 
-To use the Web interface on your phone, install the plugin in the `web` profile
-and follow the **[Web and mobile tutorial](docs/WEB-MOBILE.md)**. If your flows
-live in another folder, set `flowsDir` in the plugin configuration.
+The plugin does not start, replace, or wrap the DSH host. Enabling it in a
+running DSH Web profile adds the Session flows panel and the PWA route
+`/session-flows-app/` to that same host; the normal DSH Web interface keeps
+working as usual.
+
+Open **Session flows → Abrir PWA** for the link, the QR for the phone, and the
+status of the local Android proxy. The QR only opens the PWA route; it has no
+login token and does not replace DSH pairing. If you already publish DSH Web
+(Tailscale or a reverse proxy), no mobile script is needed: the same button
+works on that host. If you normally use DSH Desktop, a separate Web host is
+needed for the phone; the optional Windows helper in the
+**[Web and mobile tutorial](docs/WEB-MOBILE.md)** starts it and closes Desktop,
+because Desktop and Web must not operate the same sessions at once. If your
+flows live in another folder, set `flowsDir` in the plugin configuration.
 
 ## Quick start
 
@@ -88,13 +99,14 @@ Per-feature details: **[DETAIL.en.md](docs/DETAIL.en.md)**.
 ## Web and mobile
 
 This is a DSH Web client plugin. The scripts in
-**[scripts/windows](scripts/windows/)** start the Web host on Windows (using the
-installed DSH Desktop), configure Tailscale Serve, and help you open the
-interface on your phone.
+**[scripts/windows](scripts/windows/)** are an optional Windows helper for the
+Desktop-first case: they start the Web host (using the installed DSH Desktop),
+configure Tailscale Serve, and help you open the interface on your phone.
 
-They are **optional** and specific to Windows + Tailscale. The guide explains
-what each script does, the manual commands for other systems, and how to use the
-DeepSeek account and DSH pairing safely:
+No script is required for the standard DSH Web interface or for a DSH Web host
+that is already public. The guide explains what each script does, the manual
+commands for other systems, and how to use the DeepSeek account and DSH pairing
+safely:
 **[docs/WEB-MOBILE.md](docs/WEB-MOBILE.md)**.
 
 ## Security

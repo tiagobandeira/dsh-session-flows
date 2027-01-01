@@ -174,7 +174,8 @@ if ($pwaUrl) {
 }
 Write-Host 'The PC browser should open the tokenized startup URL from the terminal output.'
 Write-Host 'In the Web app, open Settings -> Remote connection to create the QR code or approve a pairing request.'
-Write-Host 'The phone uses the DSH Web UI; the sidebar entry "Fluxos" is this plugin.'
+Write-Host 'The phone can use the DSH Web UI or the PWA route; use Session flows -> Abrir PWA in the plugin for its link and QR.'
+Write-Host 'This helper is optional: if DSH Web is already running and public, the plugin needs no script. It only starts a separate Web host for the Desktop-first mobile setup.'
 Write-Host 'Do not run the Desktop app and this Web host against the same Sessions at the same time.'
 Write-Host 'To stop the Web host later, run stop-mobile.cmd. To restart it, run restart-mobile.cmd.'
 Write-Host ''

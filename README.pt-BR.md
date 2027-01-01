@@ -72,9 +72,21 @@ habilite o plugin e procure **Fluxos** na barra lateral.
 
 O pacote ainda não está publicado no npm; a instalação é pelo clone/local.
 
-Para usar a interface Web no celular, instale o plugin no perfil `web` e siga o
-**[tutorial de Web e mobile](docs/WEB-MOBILE.pt.md)**. Se seus fluxos ficarem em
-outra pasta, ajuste `flowsDir` na configuração do plugin.
+O plugin não inicia, substitui nem envolve o host do DSH. Habilitá-lo em um
+perfil DSH Web em execução acrescenta o painel Fluxos e a rota PWA
+`/session-flows-app/` ao mesmo host; a interface normal do DSH Web continua
+funcionando.
+
+Use **Fluxos → Abrir PWA** para ver o link, o QR para o celular e o status do
+proxy local (Android). O QR só abre a rota da PWA; não tem token de login e não
+substitui o pareamento do DSH. Se você já publica o DSH Web (Tailscale ou um
+proxy reverso), não precisa do script mobile: o mesmo botão funciona nesse
+host. Se você usa normalmente o DSH Desktop, é necessário um host Web separado
+para o celular; o helper opcional do Windows no
+**[tutorial de Web e mobile](docs/WEB-MOBILE.pt.md)** sobe esse host e fecha o
+Desktop, porque Desktop e Web não devem operar as mesmas sessões ao mesmo
+tempo. Se seus fluxos ficarem em outra pasta, ajuste `flowsDir` na configuração
+do plugin.
 
 ## Uso rápido
 
@@ -90,13 +102,14 @@ Detalhes de cada recurso: **[DETAIL.pt.md](docs/DETAIL.pt.md)**.
 ## Web e mobile
 
 O plugin é voltado ao cliente Web do DSH. Os scripts em
-**[scripts/windows](scripts/windows/)** sobem o host Web no Windows (usando o
-DSH Desktop instalado), configuram Tailscale Serve e ajudam a abrir a interface
-no celular.
+**[scripts/windows](scripts/windows/)** são um helper opcional do Windows para
+quem usa primeiro o Desktop: eles sobem o host Web (usando o DSH Desktop
+instalado), configuram Tailscale Serve e ajudam a abrir a interface no celular.
 
-Eles são **opcionais** e específicos de Windows + Tailscale; o guia explica o
-que cada um faz, os comandos manuais para outros sistemas e como usar a conta
-DeepSeek e o pareamento do DSH com segurança:
+Nenhum script é necessário para a interface padrão do DSH Web nem para um host
+DSH Web que já esteja público. O guia explica o que cada um faz, os comandos
+manuais para outros sistemas e como usar a conta DeepSeek e o pareamento do DSH
+com segurança:
 **[docs/WEB-MOBILE.pt.md](docs/WEB-MOBILE.pt.md)**.
 
 ## Segurança

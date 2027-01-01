@@ -8,6 +8,16 @@ oferece ferramentas de fluxo para os agentes conversarem entre si com respostas
 assíncronas e mostra notificações de mensagens não lidas e de solicitações em
 andamento.
 
+## Atalho PWA
+
+O cabeçalho do painel tem **Abrir PWA**. Ele mostra o link da rota PWA deste
+host DSH Web (`/session-flows-app/`), um QR gerado localmente para o celular e
+se o proxy local (Android) está rodando. O QR não tem token de login e não é o
+QR de pareamento do DSH. O plugin não inicia nem para o host do DSH. Se o host
+for acessado por um endereço público conhecido pelo DSH, o QR usa esse
+endereço; caso contrário, o diálogo mostra o link local e avisa que o celular
+não alcança esse endereço.
+
 ## Chat do contato
 
 - O seletor de sessão é um conjunto de **abas roláveis**; cada aba mostra o nome

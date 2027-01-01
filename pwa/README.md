@@ -58,14 +58,18 @@ Inter is self-hosted from `public/fonts/inter-latin.woff2`.
 The plugin's `servePwa` serves `dist/` with the PWA CSP. Its content-type map
 also includes `.woff2`. The flow-management release adds Host support for
 deleting a flow and for returning session titles in the catalog; after changing
-the Host code, restart the mobile host with `restart-mobile.cmd` at the
-workspace root. The Explorar release adds Host endpoints for models and for
-the on-demand session analysis; these also require a Host restart.
+the Host code, restart the DSH Web host (in the workspace setup,
+`restart-mobile.cmd` boots the Web host helper). The Explorar release adds Host
+endpoints for models and for the on-demand session analysis; these also require
+a Host restart.
 
 ## Test on the phone
 
-1. Start the host with `start-mobile.cmd` (or `restart-mobile.cmd` after a Host
-   code change) and open:
+1. Use the DSH Web host that serves the plugin. If you already run DSH Web,
+   install/enable the plugin in that profile and open the route below; no
+   mobile helper is needed. If you normally use DSH Desktop, the optional
+   `start-mobile.cmd` helper starts a separate Web host (Desktop must be closed)
+   and exposes it through Tailscale. Open:
 
    `https://<your-dsh-host>/session-flows-app/`
 
