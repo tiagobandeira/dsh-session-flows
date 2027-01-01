@@ -84,6 +84,8 @@ needed for the phone; the optional Windows helper in the
 **[Web and mobile tutorial](docs/WEB-MOBILE.md)** starts it and closes Desktop,
 because Desktop and Web must not operate the same sessions at once. If your
 flows live in another folder, set `flowsDir` in the plugin configuration.
+In the DSH Desktop app, **Abrir PWA** is disabled with a message that it only
+works in the DSH Web version.
 
 ## Quick start
 

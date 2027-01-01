@@ -307,6 +307,7 @@ window.__ModuleLoader__.load({
         pwaStatusFailed: '无法读取完整的主机状态。',
         pwaPairingNote: '二维码只打开 PWA。手机首次访问仍使用 DSH 官方配对流程。',
         pwaClose: '关闭',
+        pwaWebOnly: '打开 PWA 仅适用于 DSH Web 版本。',
       },
       en: {
         panel: 'Flows',
@@ -584,6 +585,7 @@ window.__ModuleLoader__.load({
         pwaStatusFailed: 'Could not read the full host status.',
         pwaPairingNote: 'The QR opens the PWA. The first phone access still uses the official DSH pairing flow.',
         pwaClose: 'Close',
+        pwaWebOnly: 'Opening the PWA only works in the DSH Web version.',
       },
       pt: {
         panel: 'Fluxos',
@@ -861,6 +863,7 @@ window.__ModuleLoader__.load({
         pwaStatusFailed: 'Não foi possível consultar o status completo do host.',
         pwaPairingNote: 'O QR abre a PWA. O primeiro acesso do celular continua usando o pareamento oficial do DSH.',
         pwaClose: 'Fechar',
+        pwaWebOnly: 'Abrir a PWA só funciona na versão Web do DSH.',
       },
     }
 
@@ -6798,6 +6801,7 @@ window.__ModuleLoader__.load({
       const [instructionStatus, setInstructionStatus] = useState({})
       const [notifications, setNotifications] = useState({ unread: [], pending: [], actions: [], loaded: false })
       const [pwaOpen, setPwaOpen] = useState(false)
+      const [pwaProfile, setPwaProfile] = useState(null)
       const [notificationTick, setNotificationTick] = useState(0)
       const [openedUnreadIds, setOpenedUnreadIds] = useState({})
       const [pageVisible, setPageVisible] = useState(() => (
@@ -6820,11 +6824,25 @@ window.__ModuleLoader__.load({
       const previousActiveSessionRef = useRef(null)
       const lastSessionOpenRef = useRef(null)
       const narrow = useMediaQuery('(max-width: 760px)')
+      const pwaDesktop = pwaProfile === 'desktop'
       instructionDraftsRef.current = instructionDrafts
       const hasUnsavedInstructions = data !== null && data.flows.some((flow) => {
         const draft = instructionDrafts[flow.id]
         return draft !== undefined && draft.value !== flow.instructions
       })
+
+      useEffect(() => {
+        let alive = true
+        fetchJson(PWA_STATUS_PATH)
+          .then((payload) => {
+            if (!alive) return
+            setPwaProfile(payload?.desktop === true || payload?.profile === 'desktop' ? 'desktop' : 'web')
+          })
+          .catch(() => {})
+        return () => {
+          alive = false
+        }
+      }, [])
 
       useEffect(() => {
         const timer = setTimeout(() => writeStoredInstructionDrafts(instructionDrafts), 200)
@@ -7680,9 +7698,14 @@ window.__ModuleLoader__.load({
               h('button', {
                 type: 'button',
                 className: 'sfp-button',
+                disabled: pwaDesktop,
+                title: pwaDesktop ? t('pwaWebOnly') : undefined,
+                'aria-describedby': pwaDesktop ? 'sfp-pwa-desktop-note' : undefined,
                 'aria-haspopup': 'dialog',
                 'aria-expanded': pwaOpen,
-                onClick: () => setPwaOpen(true),
+                onClick: () => {
+                  if (!pwaDesktop) setPwaOpen(true)
+                },
               }, h(PwaIcon, { size: 14 }), h('span', null, t('pwaOpen'))),
               editor === null && data !== null && !data.missing
                 ? h('button', {
@@ -7701,6 +7724,13 @@ window.__ModuleLoader__.load({
                 ? h('span', { className: 'sfp-spinner sfp-button-spinner', 'aria-hidden': true })
                 : h(RefreshIcon, { size: 14 }),
               h('span', null, loading ? t('refreshing') : t('refresh'))))),
+          pwaDesktop
+            ? h('p', {
+              className: 'sfp-live-note',
+              id: 'sfp-pwa-desktop-note',
+              role: 'status',
+            }, t('pwaWebOnly'))
+            : null,
           liveState === 'connected'
             ? null
             : h('p', { className: 'sfp-live-note', role: 'status', 'aria-live': 'polite' },

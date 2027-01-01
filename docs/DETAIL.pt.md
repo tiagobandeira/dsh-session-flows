@@ -17,6 +17,8 @@ QR de pareamento do DSH. O plugin não inicia nem para o host do DSH. Se o host
 for acessado por um endereço público conhecido pelo DSH, o QR usa esse
 endereço; caso contrário, o diálogo mostra o link local e avisa que o celular
 não alcança esse endereço.
+No DSH Desktop, esse botão fica desabilitado e informa que só funciona na
+versão Web do DSH.
 
 ## Chat do contato
 

@@ -15,6 +15,8 @@ whether the local Android proxy is running. The QR has no login token and is not
 the DSH pairing QR. The plugin does not start or stop the DSH host. If the host
 is accessed through a public address known to DSH, the QR uses it; otherwise the
 dialog shows the local link and warns that the phone cannot reach it.
+In DSH Desktop, this button is disabled and says it only works in the DSH Web
+version.
 
 ## Contact chat
 

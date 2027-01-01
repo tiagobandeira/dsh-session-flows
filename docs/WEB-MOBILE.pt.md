@@ -22,6 +22,8 @@ Desktop e quer um host Web separado para o celular. Ele sobe esse host,
 configura Tailscale Serve e precisa fechar o Desktop, porque Desktop e Web não
 devem operar as mesmas sessões ao mesmo tempo. Instalar o plugin nunca exige
 esse helper.
+No DSH Desktop, **Abrir PWA** fica desabilitado e informa que só funciona na
+versão Web.
 
 ## O que você precisa
 

@@ -22,6 +22,8 @@ and want a separate Web host that the phone can reach. It starts that host,
 configures Tailscale Serve, and must close Desktop first because Desktop and
 Web must not operate the same sessions at the same time. Installing the plugin
 itself never requires this helper.
+In DSH Desktop, **Abrir PWA** is disabled and says it only works in the Web
+version.
 
 ## Requirements
 

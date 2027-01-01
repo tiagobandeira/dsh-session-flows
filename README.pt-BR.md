@@ -87,6 +87,8 @@ para o celular; o helper opcional do Windows no
 Desktop, porque Desktop e Web não devem operar as mesmas sessões ao mesmo
 tempo. Se seus fluxos ficarem em outra pasta, ajuste `flowsDir` na configuração
 do plugin.
+No DSH Desktop, **Abrir PWA** fica desabilitado com a mensagem de que só
+funciona na versão Web do DSH.
 
 ## Uso rápido
 

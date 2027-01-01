@@ -604,9 +604,11 @@ export function apply(ctx, config) {
         publicUrl = null
       }
     }
+    const profile = typeof process.env.DSH_PROFILE === 'string' ? process.env.DSH_PROFILE : null
     return {
       route: `${PWA_ROUTE}/`,
-      profile: typeof process.env.DSH_PROFILE === 'string' ? process.env.DSH_PROFILE : null,
+      profile,
+      desktop: profile === 'desktop',
       publicUrl,
       edgeProxy: {
         port: Number(process.env.DSH_SESSION_FLOWS_EDGE_PORT ?? 3098),
