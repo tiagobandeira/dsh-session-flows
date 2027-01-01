@@ -45,7 +45,8 @@ Funnel, não faça port forwarding e não abra a porta do DSH no roteador.
    Ele:
    - sobe o host Web com `--profile web` em `127.0.0.1:3080`;
    - configura `tailscale serve --bg --yes http://127.0.0.1:3080` e
-     `tailscale serve --bg --yes --https=8443 http://127.0.0.1:3080` (via UAC);
+     `tailscale serve --bg --yes --https=8443 http://127.0.0.1:3090`
+     (proxy dedicado do plugin, via UAC);
    - descobre o nome MagicDNS e passa `--public-url` e `--trusted-host`;
    - imprime as URLs do DSH Web e do PWA Session flows e o comando para parar.
 5. No PC, abra a URL tokenizada que o terminal imprimiu. No Web, abra
@@ -57,7 +58,9 @@ Funnel, não faça port forwarding e não abra a porta do DSH no roteador.
    Chrome e pareie dentro do app instalado (aprove em **Settings → Remote
    connection → Pairing requests** no PC). O PWA do DSH em 443 e o PWA do
    Session flows em 8443 são apps/origins separados; cookies do navegador não
-   passam para o app instalado.
+   passam para o app instalado. O origin 8443 serve só o Session flows
+   (`/` redireciona para `/session-flows-app/`); o manifest raiz do DSH não
+   existe ali.
 7. Para parar, rode
    [`scripts/windows/stop-mobile.cmd`](../scripts/windows/stop-mobile.cmd).
    Para reiniciar, `restart-mobile.cmd`.
@@ -80,7 +83,7 @@ O host Web precisa escutar apenas no loopback e ser publicado pelo Tailscale:
 
 ```powershell
 tailscale serve --bg --yes http://127.0.0.1:3080
-tailscale serve --bg --yes --https=8443 http://127.0.0.1:3080
+tailscale serve --bg --yes --https=8443 http://127.0.0.1:3090
 tailscale status --json
 ```
 

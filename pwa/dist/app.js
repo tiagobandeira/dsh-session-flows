@@ -478,6 +478,11 @@ $('install-button')?.addEventListener('click', async () => {
 $('pair-request')?.addEventListener('click', () => { void beginPairing() })
 $('pair-cancel')?.addEventListener('click', () => { void cancelPairing() })
 
+const openDsh = document.querySelector('.open-dsh')
+if (openDsh !== null && window.location.port !== '') {
+  openDsh.href = `${window.location.protocol}//${window.location.hostname}/`
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || pairing === null) return
   clearTimeout(pairing.pollTimer)

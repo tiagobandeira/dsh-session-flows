@@ -42,10 +42,16 @@ DSH Web app, not this one: it launches `/`, hits the DSH Web authentication, and
 never reaches the Session flows pairing screen.
 
 `start-mobile` publishes the same host on a second Tailscale Serve HTTPS port,
-8443, which is a separate browser origin. Chrome/Android then installs
-**Session flows** as its own app with `start_url` `/session-flows-app/`; the
-DSH Web remains on 443 and its PWA is untouched. The certificate and tunnel are
-the same; there is no Funnel, no new public exposure, and no new auth token.
+8443, backed by a small plugin proxy. That origin exposes **only** the Session
+flows shell, its API/SSE, and the official DSH pairing endpoints: `/` redirects
+to `/session-flows-app/`, `/manifest.webmanifest` is this PWA's manifest, and
+the DSH Web root manifest is not served there. Chrome/Android therefore installs
+**Session flows** as its own app with `start_url` `/session-flows-app/`. The DSH
+Web remains on 443 and its PWA is untouched. The certificate and tunnel are the
+same; there is no Funnel, no new public exposure, and no new auth token.
+
+The PWA's "Abrir o DSH Web" link points to the DSH Web at 443, not to the
+dedicated 8443 origin.
 
 The installed app still has its own cookie store, so it pairs itself via the
 in-app Remote connection flow.
@@ -74,6 +80,9 @@ in-app Remote connection flow.
   sent, a code is shown, and a signed-in owner must approve it on the PC. The
   pairing secret is kept in memory and is never written to storage.
 - Tailscale Serve stays the only tunnel; do not use Funnel or expose the port.
+- The 8443 proxy binds to loopback only and exposes only the public PWA shell,
+  its API/SSE, and the official pairing endpoints; the DSH Web root is not
+  served there.
 - The PWA shell is served from the DSH host on its own HTTPS origin and has the
   same trust as a DSH Web page, but contains no data and is not an authenticated
   surface. Keep dependencies minimal and avoid third-party scripts.

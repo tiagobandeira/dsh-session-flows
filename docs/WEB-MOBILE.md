@@ -47,7 +47,8 @@ your router.
    It:
    - starts the Web host with `--profile web` on `127.0.0.1:3080`;
    - configures `tailscale serve --bg --yes http://127.0.0.1:3080` and
-     `tailscale serve --bg --yes --https=8443 http://127.0.0.1:3080` (via UAC);
+     `tailscale serve --bg --yes --https=8443 http://127.0.0.1:3090`
+     (the plugin's dedicated proxy, via UAC);
    - discovers the MagicDNS name and passes `--public-url` and `--trusted-host`;
    - prints the DSH Web and Session flows PWA URLs and the command to stop.
 5. On the PC, open the tokenized URL printed by the terminal. In the Web UI,
@@ -59,7 +60,9 @@ your router.
    from Chrome, and pair inside the installed app (approve it under
    **Settings → Remote connection → Pairing requests** on the PC). The DSH PWA
    on 443 and the Session flows PWA on 8443 are separate apps/origins; browser
-   cookies do not transfer to the installed app.
+   cookies do not transfer to the installed app. The 8443 origin serves only
+   Session flows (`/` redirects to `/session-flows-app/`); the DSH root manifest
+   is not served there.
 7. To stop, run [`scripts/windows/stop-mobile.cmd`](../scripts/windows/stop-mobile.cmd).
    To restart, run `restart-mobile.cmd`.
 
@@ -80,7 +83,7 @@ The Web host must listen only on loopback and be published by Tailscale:
 
 ```powershell
 tailscale serve --bg --yes http://127.0.0.1:3080
-tailscale serve --bg --yes --https=8443 http://127.0.0.1:3080
+tailscale serve --bg --yes --https=8443 http://127.0.0.1:3090
 tailscale status --json
 ```
 

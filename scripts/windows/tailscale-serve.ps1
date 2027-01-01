@@ -2,6 +2,7 @@
 param(
   [int]$Port = 3080,
   [int]$PwaPort = 8443,
+  [int]$PwaBackendPort = 3090,
   [Parameter(Mandatory = $true)][string]$ResultPath
 )
 
@@ -40,7 +41,7 @@ try {
   $result.ok = $true
   $result.dnsName = $dnsName
   $result.url = "https://$dnsName/"
-  $pwaServe = & $tailscale serve --bg --yes --https=$PwaPort "http://127.0.0.1:$Port" 2>&1
+  $pwaServe = & $tailscale serve --bg --yes --https=$PwaPort "http://127.0.0.1:$PwaBackendPort" 2>&1
   if ($LASTEXITCODE -ne 0) {
     $result.pwaError = ($pwaServe | Out-String).Trim()
   } else {
