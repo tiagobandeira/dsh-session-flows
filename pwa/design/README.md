@@ -12,6 +12,21 @@ Reference designs for the mobile companion:
 iframes. It is a visual reference, not production HTML; do not serve it as the
 app.
 
+## Flow management prototype
+
+- `management-prototype/screens/` — twelve mobile screens covering flow
+  management, editor, contacts/sessions, session picker, new DSH session,
+  create with AI, AI states, flow instructions, conflict, delete, validation
+  and general states.
+- `management-prototype/prototype.html` — the single-page board exported by the
+  prototype agent.
+- `flow-management-brief.md` — the product/UX brief used to create that
+  prototype.
+
+The management prototype is the visual reference for the flow-management
+implementation in [`../src/management/`](../src/management/). It is reference
+only and is not served by the app.
+
 `screens/` holds the readable extracted markup for each screen:
 `*.body.html` is the screen markup without the bundler, and
 `*.template.html` is the rendered template with its inline styles. These are

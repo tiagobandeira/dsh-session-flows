@@ -32,27 +32,6 @@ export function Sheet({ title, onClose, children }: SheetProps) {
   )
 }
 
-interface CreateSheetProps {
-  kind: 'flow' | 'contact'
-  onClose: () => void
-}
-
-export function CreateSheet({ kind, onClose }: CreateSheetProps) {
-  return (
-    <Sheet title={kind === 'flow' ? 'Novo fluxo' : 'Novo contato'} onClose={onClose}>
-      <p className="sheet-copy">
-        {kind === 'flow'
-          ? 'Fluxos são criados, editados e preenchidos com IA no DSH Web.'
-          : 'Contatos e novas sessões são criados e vinculados aos fluxos no DSH Web.'}
-      </p>
-      <div className="sheet-actions">
-        <a className="button-primary sheet-button" href="/">Abrir no DSH ↗</a>
-        <button type="button" className="button-outline sheet-button" onClick={onClose}>Fechar</button>
-      </div>
-    </Sheet>
-  )
-}
-
 interface SettingsSheetProps {
   installed: boolean
   canInstall: boolean

@@ -1,7 +1,13 @@
 import type {
   ActivityPayload,
+  CatalogPayload,
   ConversationPayload,
+  CreatedSession,
   FlowPayload,
+  FlowSaveResponse,
+  GenerateFlowResponse,
+  GeneratedFlow,
+  InstructionsSaveResponse,
   NotificationsPayload,
   PairingCredential,
   PairingStatus,
@@ -11,16 +17,18 @@ import type {
 const API = '/api/session-flows'
 
 export class ApiError extends Error {
-  readonly kind: 'auth' | 'forbidden' | 'http' | 'network' | 'response'
+  readonly kind: 'auth' | 'forbidden' | 'http' | 'network' | 'response' | 'aborted'
   readonly status?: number
   readonly code?: string
+  readonly payload?: unknown
 
-  constructor(kind: ApiError['kind'], options: { status?: number; code?: string } = {}) {
+  constructor(kind: ApiError['kind'], options: { status?: number; code?: string; payload?: unknown } = {}) {
     super(kind)
     this.name = 'ApiError'
     this.kind = kind
     this.status = options.status
     this.code = options.code
+    this.payload = options.payload
   }
 }
 
@@ -31,6 +39,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       method: init.method ?? 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
+      signal: init.signal,
       headers: {
         Accept: 'application/json',
         ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
@@ -38,26 +47,32 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       },
       body: init.body,
     })
-  } catch {
+  } catch (error) {
+    if ((error as { name?: string } | null)?.name === 'AbortError'
+      || (error as { name?: string } | null)?.name === 'TimeoutError') {
+      throw new ApiError('aborted')
+    }
     throw new ApiError('network')
   }
 
   if (!response.ok) {
     let code: string | undefined
+    let failurePayload: unknown
     try {
-      const payload = await response.json() as { error?: unknown }
-      if (typeof payload?.error === 'string') code = payload.error
+      failurePayload = await response.json()
+      const error = (failurePayload as { error?: unknown })?.error
+      if (typeof error === 'string') code = error
     } catch {
       code = undefined
     }
-    if (response.status === 401) throw new ApiError('auth', { status: 401, code })
+    if (response.status === 401) throw new ApiError('auth', { status: 401, code, payload: failurePayload })
     if (response.status === 403) {
       // DSH's own auth/cross-site rejection has no plugin error code. The
       // plugin's action routes use 403 with a specific code (e.g. not-managed).
-      if (code === undefined) throw new ApiError('auth', { status: 403 })
-      throw new ApiError(code === 'forbidden' ? 'forbidden' : 'http', { status: 403, code })
+      if (code === undefined) throw new ApiError('auth', { status: 403, payload: failurePayload })
+      throw new ApiError(code === 'forbidden' ? 'forbidden' : 'http', { status: 403, code, payload: failurePayload })
     }
-    throw new ApiError('http', { status: response.status, code })
+    throw new ApiError('http', { status: response.status, code, payload: failurePayload })
   }
 
   try {
@@ -73,6 +88,96 @@ export function isAuthError(error: unknown): error is ApiError {
 
 export function fetchFlows(): Promise<FlowPayload> {
   return request<FlowPayload>(API)
+}
+
+export function fetchCatalog(): Promise<CatalogPayload> {
+  return request<CatalogPayload>(`${API}/catalog`)
+}
+
+export async function saveFlowDefinition(
+  flowId: string | null,
+  flow: { name: string; instructions: string; agents: GeneratedFlow['agents'] },
+  signal?: AbortSignal,
+): Promise<FlowSaveResponse> {
+  const payload = await request<FlowSaveResponse>(`${API}/flows`, {
+    method: 'POST',
+    signal,
+    headers: { 'X-Session-Flows-Action': 'save-flow' },
+    body: JSON.stringify({
+      ...(flowId === null ? {} : { flowId }),
+      name: flow.name,
+      instructions: flow.instructions,
+      agents: flow.agents,
+    }),
+  })
+  if (typeof payload?.flowId !== 'string' || payload.flowId === '') throw new ApiError('response')
+  return payload
+}
+
+export async function deleteFlow(flowId: string): Promise<void> {
+  const payload = await request<{ deleted?: boolean }>(`${API}/flows/delete`, {
+    method: 'POST',
+    headers: { 'X-Session-Flows-Action': 'delete-flow' },
+    body: JSON.stringify({ flowId }),
+  })
+  if (payload?.deleted !== true) throw new ApiError('response')
+}
+
+export async function saveFlowInstructions(
+  flowId: string,
+  instructions: string,
+  baseline: string,
+): Promise<InstructionsSaveResponse> {
+  const payload = await request<InstructionsSaveResponse>(`${API}/instructions`, {
+    method: 'POST',
+    headers: { 'X-Session-Flows-Action': 'save-instructions' },
+    body: JSON.stringify({ flowId, instructions, baseline }),
+  })
+  if (payload?.flowId !== flowId || typeof payload.instructions !== 'string') throw new ApiError('response')
+  return payload
+}
+
+export async function fetchGenerateFlow(
+  objective: string,
+  sessions: Array<{ id: string; title: string; workspace: string; workspaceTitle: string }>,
+  signal?: AbortSignal,
+): Promise<GenerateFlowResponse> {
+  const payload = await request<GenerateFlowResponse>(`${API}/generate`, {
+    method: 'POST',
+    signal,
+    headers: { 'X-Session-Flows-Action': 'generate-flow' },
+    body: JSON.stringify({ objective, sessions }),
+  })
+  if (
+    payload === null
+    || typeof payload !== 'object'
+    || payload.flow === null
+    || typeof payload.flow !== 'object'
+    || typeof payload.flow.name !== 'string'
+    || typeof payload.flow.instructions !== 'string'
+    || !Array.isArray(payload.flow.agents)
+  ) {
+    throw new ApiError('response')
+  }
+  return payload
+}
+
+export async function createDshSession(
+  workspaceId: string,
+  agentPreset: string | null,
+  title: string,
+): Promise<CreatedSession> {
+  const payload = await request<CreatedSession>(`${API}/sessions`, {
+    method: 'POST',
+    headers: { 'X-Session-Flows-Action': 'create-session' },
+    body: JSON.stringify({
+      workspaceId,
+      ...(agentPreset === null || agentPreset === '' ? {} : { agentPreset }),
+      ...(title.trim() === '' ? {} : { title: title.trim() }),
+    }),
+  })
+  if (typeof payload?.sessionId !== 'string' || payload.sessionId === '') throw new ApiError('response')
+  return payload
 }
 
 export function fetchNotifications(): Promise<NotificationsPayload> {

@@ -8,6 +8,7 @@ interface FlowDrawerProps {
   onSelect: (flowId: string) => void
   onClose: () => void
   onNewFlow: () => void
+  onManage: () => void
   onSettings: () => void
 }
 
@@ -18,13 +19,17 @@ export function FlowDrawer({
   onSelect,
   onClose,
   onNewFlow,
+  onManage,
   onSettings,
 }: FlowDrawerProps) {
   return (
     <div className="drawer-layer">
       <button type="button" className="drawer-backdrop" aria-label="Fechar menu de fluxos" onClick={onClose} />
       <aside className="flow-drawer" role="dialog" aria-modal="true" aria-label="Fluxos">
-        <h2>Fluxos</h2>
+        <div className="drawer-head">
+          <h2>Fluxos</h2>
+          <button type="button" className="drawer-manage" onClick={onManage}>Gerenciar</button>
+        </div>
         <div className="drawer-flows">
           {flows.map((flow) => {
             const approvals = flowApprovalCount(notifications, flow.id)

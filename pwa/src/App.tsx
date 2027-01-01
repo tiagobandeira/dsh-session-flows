@@ -25,7 +25,9 @@ import { ConversationScreen } from './components/ConversationScreen'
 import { ConversationsScreen } from './components/ConversationsScreen'
 import { FlowDrawer } from './components/FlowDrawer'
 import { GroupScreen } from './components/GroupScreen'
-import { CreateSheet, SettingsSheet } from './components/Sheets'
+import { SettingsSheet } from './components/Sheets'
+import { FlowManagement } from './management/FlowManagement'
+import type { FlowManagementStart } from './management/FlowManagement'
 import type {
   ActivityEvent,
   AuthStatus,
@@ -97,6 +99,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('conversations')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [sheet, setSheet] = useState<SheetState>(null)
+  const [management, setManagement] = useState<FlowManagementStart | null>(null)
   const [activeAgentName, setActiveAgentName] = useState<string | null>(null)
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
   const [conversationData, setConversationData] = useState<ConversationPayload | null>(null)
@@ -152,6 +155,42 @@ export default function App() {
     setConversationError(null)
     setDrawerOpen(false)
     setSheet(null)
+    setManagement(null)
+  }
+
+  function openManagement(start: FlowManagementStart) {
+    setDrawerOpen(false)
+    setSheet(null)
+    setManagement(start)
+  }
+
+  function openNewContactFromMain() {
+    openManagement(selectedFlowId === null
+      ? { kind: 'list' }
+      : { kind: 'new-contact', flowId: selectedFlowId })
+  }
+
+  async function openFlowFromManagement(flowId: string) {
+    setManagement(null)
+    setDrawerOpen(false)
+    try {
+      const payload = await fetchFlows()
+      setFlows(payload.flows)
+      if (payload.flows.some(flow => flow.id === flowId)) {
+        window.localStorage.setItem(SELECTED_FLOW_KEY, flowId)
+        setSelectedFlowId(flowId)
+        return
+      }
+    } catch (error) {
+      if (isAuthError(error)) {
+        handleAuthFailure()
+        return
+      }
+    }
+    if (flows?.some(flow => flow.id === flowId)) {
+      window.localStorage.setItem(SELECTED_FLOW_KEY, flowId)
+      setSelectedFlowId(flowId)
+    }
   }
 
   async function refreshFlows() {
@@ -509,7 +548,20 @@ export default function App() {
 
   return (
     <div className="app">
-      {activeAgent !== null && activeAgentName !== null && activeSessionId !== null ? (
+      {management !== null ? (
+        <FlowManagement
+          selectedFlowId={selectedFlowId}
+          initial={management}
+          onClose={() => setManagement(null)}
+          onOpenFlow={(flowId) => { void openFlowFromManagement(flowId) }}
+          onDataChanged={() => {
+            void refreshFlows()
+            void refreshNotifications()
+            void refreshActivity()
+          }}
+          onAuthExpired={handleAuthFailure}
+        />
+      ) : activeAgent !== null && activeAgentName !== null && activeSessionId !== null ? (
         <ConversationScreen
           key={activeSessionId}
           agent={activeAgent}
@@ -549,7 +601,7 @@ export default function App() {
               onOpenAgent={(agentName) => openAgent(agentName, 'conversations')}
               onMenu={() => setDrawerOpen(true)}
               onFlow={() => setDrawerOpen(true)}
-              onNewContact={() => setSheetAndCloseDrawer({ type: 'create', kind: 'contact' })}
+              onNewContact={openNewContactFromMain}
             />
           ) : null}
           {tab === 'group' ? (
@@ -587,12 +639,10 @@ export default function App() {
               notifications={notifications}
               onSelect={selectFlow}
               onClose={() => setDrawerOpen(false)}
-              onNewFlow={() => setSheetAndCloseDrawer({ type: 'create', kind: 'flow' })}
+              onNewFlow={() => openManagement({ kind: 'new' })}
+              onManage={() => openManagement({ kind: 'list' })}
               onSettings={() => setSheetAndCloseDrawer({ type: 'settings' })}
             />
-          ) : null}
-          {sheet?.type === 'create' ? (
-            <CreateSheet kind={sheet.kind} onClose={() => setSheet(null)} />
           ) : null}
           {sheet?.type === 'settings' ? (
             <SettingsSheet

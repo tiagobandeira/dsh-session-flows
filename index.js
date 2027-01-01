@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { loadFlows, saveFlow } from './lib/flows.js'
+import { deleteFlow, loadFlows, saveFlow } from './lib/flows.js'
 import { collectFlowMemberships } from './lib/bindings.js'
 import { createActiveFlowStore } from './lib/active-flow.js'
 import { createFlowSession, listFlowCatalog } from './lib/flow-admin.js'
@@ -49,6 +49,7 @@ const PWA_SECURITY_HEADERS = {
 const EVENTS_PATH = `${ROUTE}/events`
 const CONVERSATION_PATH = `${ROUTE}/conversation`
 const FLOWS_PATH = `${ROUTE}/flows`
+const DELETE_FLOW_PATH = `${ROUTE}/flows/delete`
 const SESSIONS_PATH = `${ROUTE}/sessions`
 const GENERATE_PATH = `${ROUTE}/generate`
 const ACTIONS_DECIDE_PATH = `${ROUTE}/actions/decide`
@@ -63,6 +64,7 @@ const CONVERSATION_EVENTS = new Set(['user/message', 'assistant/message', 'sessi
 const INBOX_EVENTS = ['agent/inbox/inserted', 'agent/inbox/claimed', 'agent/inbox/discarded']
 const INSTRUCTIONS_ACTION = 'save-instructions'
 const SAVE_FLOW_ACTION = 'save-flow'
+const DELETE_FLOW_ACTION = 'delete-flow'
 const CREATE_SESSION_ACTION = 'create-session'
 const GENERATE_ACTION = 'generate-flow'
 const DECIDE_ACTION = 'decide-action'
@@ -81,6 +83,7 @@ const MAX_ACTION_BODY_BYTES = 8 * 1024
 const POST_PATHS = new Set([
   INSTRUCTIONS_PATH,
   FLOWS_PATH,
+  DELETE_FLOW_PATH,
   SESSIONS_PATH,
   GENERATE_PATH,
   ACTIONS_DECIDE_PATH,
@@ -346,6 +349,10 @@ export function apply(ctx, config) {
         await handleSaveFlow(req, res)
         return
       }
+      if (url.pathname === DELETE_FLOW_PATH && req.method === 'POST') {
+        await handleDeleteFlow(req, res)
+        return
+      }
       if (url.pathname === SESSIONS_PATH && req.method === 'POST') {
         await handleCreateSession(req, res)
         return
@@ -554,6 +561,26 @@ export function apply(ctx, config) {
       sendJson(res, status, {
         error: typeof error?.code === 'string' ? error.code : 'flow-save-failed',
         ...(Array.isArray(error?.issues) ? { issues: error.issues } : {}),
+      })
+    }
+  }
+
+  async function handleDeleteFlow(req, res) {
+    if (!requireAction(req, res, DELETE_FLOW_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_ACTION_BODY_BYTES)
+      const deleted = await deleteFlow(flowsDirectory, payload.flowId)
+      await promptManager.sync()
+      await toolManager.sync()
+      broadcast({ type: 'flows' })
+      sendJson(res, 200, { deleted: true, flowId: deleted.flowId })
+    } catch (error) {
+      const status = Number.isInteger(error?.status) ? error.status : 400
+      if (status >= 500) {
+        ctx.logger?.error?.(`session-flows: could not delete flow: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+      }
+      sendJson(res, status, {
+        error: typeof error?.code === 'string' ? error.code : 'flow-delete-failed',
       })
     }
   }

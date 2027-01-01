@@ -15,14 +15,20 @@ screens.
   separators and auto-follow/new-activity behavior.
 - **Aprovações** — plugin action requests (`Aprovar`/`Recusar`) and native DSH
   tool approvals that open in DSH Web.
-- **Fluxos** drawer, pairing screen, settings sheet and create-flow/contact
-  redirect sheets.
+- **Fluxos → Gerenciar** — flow list with duplicate-name and unavailable-session
+  warnings, invalid-file errors, actions to open/edit/edit instructions/delete,
+  and new-flow / create-with-AI entry points.
+- **Gerenciamento** — new/edit flow, contacts and DSH sessions, session picker,
+  new DSH session, create with AI and workspace selection, flow instructions,
+  conflict resolution, delete, validation and the main loading/error states.
+- Flows drawer, pairing screen and settings sheet.
 
 The PWA is a companion. It reads flows, conversations, activity and approvals;
 it sends chat messages (queued), cancels its own queued messages, decides plugin
-actions and marks sessions read. Editing flows, AI generation, creating
-sessions/contacts and native DSH tool approvals stay in DSH Web; the PWA links
-there. The five design screens are image-for-image styled from the mock tokens
+actions and marks sessions read. It also creates, edits and deletes flows,
+generates flows with AI, creates real DSH sessions and edits the flow
+instructions. Native DSH tool approvals still stay in DSH Web; the PWA links
+there. The five original design screens are styled from the mock tokens
 (`#161618`, `#f6f6f4`, `#232325`, `#38383c`, `#7aa7ff`, `#22c55e`, `#f5a524`).
 
 ## Build
@@ -42,8 +48,10 @@ and React DOM, bundled locally; the app loads no third-party scripts or CDN.
 Inter is self-hosted from `public/fonts/inter-latin.woff2`.
 
 The plugin's `servePwa` serves `dist/` with the PWA CSP. Its content-type map
-also includes `.woff2`; after changing the Host code, restart the mobile host
-with `restart-mobile.cmd` at the workspace root.
+also includes `.woff2`. The flow-management release adds Host support for
+deleting a flow and for returning session titles in the catalog; after changing
+the Host code, restart the mobile host with `restart-mobile.cmd` at the
+workspace root.
 
 ## Test on the phone
 
@@ -69,7 +77,11 @@ with `restart-mobile.cmd` at the workspace root.
 6. The app polls the official DSH pairing endpoints, receives its own Remote
    cookie and loads the flows. It opens the last selected flow, or, on first
    use, the flow with the latest activity.
-7. Close and reopen it to confirm that the installed app keeps its session.
+7. Open **Fluxos → Gerenciar** to manage flows. In the flow editor you can edit
+   contacts and sessions, create real DSH sessions, fill the flow with AI and
+   edit the flow instructions. The list also shows invalid files and their
+   reasons; those are fixed in DSH Web.
+8. Close and reopen it to confirm that the installed app keeps its session.
 
 The browser and installed PWA can use different cookie stores. If Chrome is
 already signed in but the installed app shows **Forbidden**, use the in-app
@@ -117,7 +129,18 @@ in-app Remote connection flow.
 - Same-origin API access from the PWA origin: `/api/session-flows` (flows,
   sessions and runtime status), `/notifications`, `/activity`,
   `/conversation`, `/prompt`, `/queue`, `/actions/decide`,
-  `/notifications/read`, and the SSE stream `/api/session-flows/events`.
+  `/notifications/read`, `/catalog`, `/flows`, `/flows/delete`,
+  `/instructions`, `/sessions`, `/generate`, and the SSE stream
+  `/api/session-flows/events`.
+- Flow management uses the same authenticated plugin endpoints as the DSH Web
+  panel. Creating, editing, deleting, AI generation, session creation and
+  instruction saves all happen through the Host. Native DSH approvals are never
+  performed by the PWA.
+- The instructions editor keeps a local draft per flow and uses the Host
+  baseline check; a concurrent change shows the current file version and lets
+  the user choose between using it or overwriting with their own version. A
+  flow delete removes only the flow file, not DSH sessions, conversations or
+  other flows.
 - Status and group states follow the DSH Web plugin rules: pending tool
   approvals, pending action requests, running sessions, unanswered agent
   requests, and stale status. Settings and messaging remain read/write within
@@ -152,9 +175,12 @@ in-app Remote connection flow.
 ## Layout
 
 - `src/` — React/TypeScript application (screens, API client, pairing, styles).
+- `src/management/` — flow list, editors, contacts, sessions, AI, instructions
+  and management dialogs.
 - `public/` — manifest, service worker, icons and Inter font copied into the
   build.
 - `dist/` — built shell served by the plugin (committed).
-- `design/` — the five phone prototypes, the original board and the readable
-  extracted screen markup; reference only, not served and not packaged.
+- `design/` — the five original phone prototypes, the management prototype and
+  the readable extracted screen markup; reference only, not served and not
+  packaged.
 - `index.html`, `vite.config.ts`, `tsconfig.json`, `package.json` — Vite setup.
