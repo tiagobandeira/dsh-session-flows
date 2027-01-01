@@ -2,8 +2,6 @@
 param(
   [int]$Port = 3080,
   [int]$EdgeBackendPort = 3098,
-  [int]$PwaPort = 8443,
-  [int]$PwaBackendPort = 3090,
   [switch]$AllowLan,
   [switch]$NoHttps
 )
@@ -115,7 +113,6 @@ if ($listener) {
 $bindHost = $null
 $browserUrl = $null
 $pwaUrl = $null
-$pwaError = $null
 $serveResult = $null
 $appArguments = @()
 if ($AllowLan) {
@@ -136,7 +133,7 @@ if ($AllowLan) {
     $helper = Join-Path $PSScriptRoot 'tailscale-serve.ps1'
     if (Test-Path -LiteralPath $resultPath) { Remove-Item -LiteralPath $resultPath -Force }
     if (Test-Path -LiteralPath $helper) {
-      $argumentLine = "-NoProfile -ExecutionPolicy Bypass -File `"$helper`" -Port $Port -FrontBackendPort $EdgeBackendPort -PwaPort $PwaPort -PwaBackendPort $PwaBackendPort -ResultPath `"$resultPath`""
+      $argumentLine = "-NoProfile -ExecutionPolicy Bypass -File `"$helper`" -Port $Port -FrontBackendPort $EdgeBackendPort -ResultPath `"$resultPath`""
       try {
         $null = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList $argumentLine
       } catch {
@@ -149,12 +146,8 @@ if ($AllowLan) {
         if ($serveResult.ok -and $serveResult.dnsName) {
           $bindHost = '127.0.0.1'
           $browserUrl = "https://$($serveResult.dnsName)/"
+          $pwaUrl = "${browserUrl}session-flows-app/"
           $appArguments = @('--public-url', $browserUrl, '--trusted-host', $serveResult.dnsName)
-          if ($serveResult.pwaUrl) {
-            $pwaUrl = "$($serveResult.pwaUrl)session-flows-app/"
-          } elseif ($serveResult.pwaError) {
-            $pwaError = $serveResult.pwaError
-          }
           $httpsReady = $true
         } else {
           Write-Warning "Tailscale Serve HTTPS was not configured: $($serveResult.error)"
@@ -178,8 +171,6 @@ Write-Host ''
 Write-Host "DSH Web profile: $browserUrl"
 if ($pwaUrl) {
   Write-Host "Session flows PWA: $pwaUrl"
-} elseif ($pwaError) {
-  Write-Warning "Session flows PWA HTTPS was not configured: $pwaError"
 }
 Write-Host 'The PC browser should open the tokenized startup URL from the terminal output.'
 Write-Host 'In the Web app, open Settings -> Remote connection to create the QR code or approve a pairing request.'
@@ -190,7 +181,6 @@ Write-Host ''
 
 $env:ELECTRON_RUN_AS_NODE = '1'
 $env:DSH_SESSION_FLOWS_EDGE_PORT = "$EdgeBackendPort"
-$env:DSH_SESSION_FLOWS_PWA_PORT = "$PwaBackendPort"
 Set-Location $(if ($ownerHome) { $ownerHome } else { $env:USERPROFILE })
 & $exe $bin --profile web --host $bindHost --port $Port @appArguments
 exit $LASTEXITCODE

@@ -31,7 +31,6 @@
   },
   "files": [
     "index.js",
-    "pwa-proxy.js",
     "edge-proxy.js",
     "client.js",
     "lib",

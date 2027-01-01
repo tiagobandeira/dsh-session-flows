@@ -45,9 +45,7 @@ Funnel, não faça port forwarding e não abra a porta do DSH no roteador.
    Ele:
    - sobe o host Web com `--profile web` em `127.0.0.1:3080`;
    - configura `tailscale serve --bg --yes http://127.0.0.1:3098` (proxy de
-     borda que normaliza a navegação `Sec-Fetch-Site` do PWA Android) e
-     `tailscale serve --bg --yes --https=8443 http://127.0.0.1:3090`
-     (proxy dedicado do plugin, via UAC);
+     borda que normaliza a navegação `Sec-Fetch-Site` do PWA Android, via UAC);
    - descobre o nome MagicDNS e passa `--public-url` e `--trusted-host`;
    - imprime as URLs do DSH Web e do PWA Session flows e o comando para parar.
 5. No PC, abra a URL tokenizada que o terminal imprimiu. No Web, abra
@@ -56,15 +54,11 @@ Funnel, não faça port forwarding e não abra a porta do DSH no roteador.
    abra **Fluxos** na barra lateral.
    Para o **app Session flows no Android**, instale a partir da rota pública no
    origin padrão: `https://<máquina>.<tailnet>.ts.net/session-flows-app/`.
-   Sem login, a raiz `/` é a página de login do DSH, não o PWA; o plugin serve
-   o manifest do Session flows em `/manifest.webmanifest` para o WebAPK não
-   escolher o app raiz do DSH. Para instalar de verdade, use a rota (ela
-   registra o service worker e mostra o card "Aplicativo" antes do pareamento).
-   O DSH Web continua abrindo em `/` no navegador.
+   Sem login, a raiz `/` é a página de login do DSH, não o PWA; a rota registra
+   o service worker e mostra o card "Aplicativo" antes do pareamento. O DSH Web
+   continua no root com o PWA dele.
    Pareie dentro do app instalado (aprove em **Settings → Remote connection →
    Pairing requests** no PC).
-   O endpoint `:8443` é para o Chrome do PC; o **WebAPK do Android não aceita
-   porta customizada no manifest** — no celular, use 443.
 7. Para parar, rode
    [`scripts/windows/stop-mobile.cmd`](../scripts/windows/stop-mobile.cmd).
    Para reiniciar, `restart-mobile.cmd`.
@@ -87,7 +81,6 @@ O host Web precisa escutar apenas no loopback e ser publicado pelo Tailscale:
 
 ```powershell
 tailscale serve --bg --yes http://127.0.0.1:3098
-tailscale serve --bg --yes --https=8443 http://127.0.0.1:3090
 tailscale status --json
 ```
 
@@ -139,8 +132,7 @@ manualmente.
 | “Close DeepSeek Harness completely” | Feche o Desktop e o ícone na bandeja. |
 | QR não funciona | Abra o Web no PC, entre em **Settings → Remote connection** e gere/aprove o pareamento. |
 | PWA não instala | O PWA precisa de HTTPS; use o caminho Tailscale Serve, não `-NoHttps`/`-AllowLan`. |
-| App instalado abre a raiz/Forbidden | Confirme que o Host recarregou o plugin: `/manifest.webmanifest` deve ser o Session flows. No Android use 443, não `:8443`. |
-| App instalado no Android dá Forbidden em `:8443` | O WebAPK do Android não aceita porta customizada; instale pelo origin 443 (`/session-flows-app/` ou raiz). |
+| App instalado abre a raiz/Forbidden | Instale pela rota `/session-flows-app/`; o DSH Web na raiz é outro PWA. Confirme o edge proxy 3098 em 443. |
 | App instalado no Android dá 403 mesmo no 443 | O DSH rejeita navegação com `Sec-Fetch-Site: cross-site`; o `start-mobile` precisa do edge proxy 3098 em 443 e o Host precisa recarregar o plugin. |
 | App instalado não mantém a sessão | Pareie dentro do app; cookies do navegador e do app instalado são separados. |
 | Modelo falha com credencial | Selecione uma rota da conta DeepSeek ou configure a API key no DSH. |
