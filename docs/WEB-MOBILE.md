@@ -46,13 +46,20 @@ your router.
 4. Run [`scripts/windows/start-mobile.cmd`](../scripts/windows/start-mobile.cmd).
    It:
    - starts the Web host with `--profile web` on `127.0.0.1:3080`;
-   - configures `tailscale serve --bg --yes http://127.0.0.1:3080` (via UAC);
+   - configures `tailscale serve --bg --yes http://127.0.0.1:3080` and
+     `tailscale serve --bg --yes --https=8443 http://127.0.0.1:3080` (via UAC);
    - discovers the MagicDNS name and passes `--public-url` and `--trusted-host`;
-   - prints the URL and the command to stop.
+   - prints the DSH Web and Session flows PWA URLs and the command to stop.
 5. On the PC, open the tokenized URL printed by the terminal. In the Web UI,
    open **Settings → Remote connection** and create the QR code for your phone.
 6. On the phone, open `https://<machine>.<tailnet>.ts.net/`, complete the
    pairing, and open **Session flows** in the sidebar.
+   For the separate **Session flows app**, use the URL printed by the script:
+   `https://<machine>.<tailnet>.ts.net:8443/session-flows-app/`, install it
+   from Chrome, and pair inside the installed app (approve it under
+   **Settings → Remote connection → Pairing requests** on the PC). The DSH PWA
+   on 443 and the Session flows PWA on 8443 are separate apps/origins; browser
+   cookies do not transfer to the installed app.
 7. To stop, run [`scripts/windows/stop-mobile.cmd`](../scripts/windows/stop-mobile.cmd).
    To restart, run `restart-mobile.cmd`.
 
@@ -73,6 +80,7 @@ The Web host must listen only on loopback and be published by Tailscale:
 
 ```powershell
 tailscale serve --bg --yes http://127.0.0.1:3080
+tailscale serve --bg --yes --https=8443 http://127.0.0.1:3080
 tailscale status --json
 ```
 
@@ -125,5 +133,7 @@ DSH installation's Web host command with the same flags and run
 | “Close DeepSeek Harness completely” | Close the Desktop app and the tray icon. |
 | QR does not work | Open the Web UI on the PC, go to **Settings → Remote connection**, and generate/approve the pairing. |
 | PWA will not install | The PWA needs HTTPS; use Tailscale Serve, not `-NoHttps`/`-AllowLan`. |
+| Session flows app opens the root or shows Forbidden | Use its own URL at `:8443/session-flows-app/`; the DSH PWA on 443 has scope `/` and launches the root. |
+| Installed app keeps losing its session | Pair inside the app; browser and installed-app cookies are separate. |
 | Model fails with credentials | Select an account route or configure the API key in DSH. |
 | Plugin does not appear | Confirm it is installed and enabled in the `web` profile; open **Session flows**. |

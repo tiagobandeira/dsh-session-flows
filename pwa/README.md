@@ -9,7 +9,9 @@ The final screens will follow the prototypes in [`design/`](design/).
 
 ## Test on the phone
 
-1. Open `https://<your-dsh-host>/session-flows-app/`.
+1. Open the PWA URL printed by `start-mobile` (it uses its own HTTPS origin):
+
+   `https://<your-dsh-host>:8443/session-flows-app/`
 2. Install it:
    - Android/Chrome: menu → **Instalar app** or **Adicionar à tela inicial**.
    - iPhone/Safari: **Compartilhar → Adicionar à Tela de Início**.
@@ -32,6 +34,22 @@ already signed in but the installed app shows **Forbidden**, use the in-app
 pairing flow above; do not sign in only in the browser and assume the installed
 app inherits it.
 
+## Why the PWA uses port 8443
+
+The DSH Web itself serves a root manifest with scope `/`. A PWA installed from
+`https://<host>/session-flows-app/` on the same origin (443) is therefore the
+DSH Web app, not this one: it launches `/`, hits the DSH Web authentication, and
+never reaches the Session flows pairing screen.
+
+`start-mobile` publishes the same host on a second Tailscale Serve HTTPS port,
+8443, which is a separate browser origin. Chrome/Android then installs
+**Session flows** as its own app with `start_url` `/session-flows-app/`; the
+DSH Web remains on 443 and its PWA is untouched. The certificate and tunnel are
+the same; there is no Funnel, no new public exposure, and no new auth token.
+
+The installed app still has its own cookie store, so it pairs itself via the
+in-app Remote connection flow.
+
 ## What this bootstrap tests
 
 - A public static shell at `/session-flows-app/` (it contains no user data);
@@ -39,7 +57,8 @@ app inherits it.
 - In-app pairing through the official DSH Remote connection endpoints
   (`/pairing/request`, `/pairing/status`, `/pairing/cancel`), approved by a
   signed-in owner under Settings → Remote connection → Pairing requests.
-- Same-origin access to `/api/session-flows` and `/session-flows-app/events`.
+- Same-origin access, from the PWA's own origin, to `/api/session-flows` and
+  `/session-flows-app/events`.
 - A service worker scoped to `/session-flows-app/` that caches only the app
   shell; API responses are never cached.
 - Installability via HTTPS (Tailscale Serve), manifest, icons, and standalone
@@ -55,9 +74,9 @@ app inherits it.
   sent, a code is shown, and a signed-in owner must approve it on the PC. The
   pairing secret is kept in memory and is never written to storage.
 - Tailscale Serve stays the only tunnel; do not use Funnel or expose the port.
-- The PWA shell is served from the same origin and has the same trust as a DSH
-  Web page, but contains no data and is not an authenticated surface. Keep
-  dependencies minimal and avoid third-party scripts.
+- The PWA shell is served from the DSH host on its own HTTPS origin and has the
+  same trust as a DSH Web page, but contains no data and is not an authenticated
+  surface. Keep dependencies minimal and avoid third-party scripts.
 - No offline writes or offline approvals. Native DSH session approvals keep
   using DSH Web (the PWA can link to it).
 - The service worker never caches `/api/session-flows` responses.

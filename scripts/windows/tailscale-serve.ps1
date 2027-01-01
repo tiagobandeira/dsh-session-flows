@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
   [int]$Port = 3080,
+  [int]$PwaPort = 8443,
   [Parameter(Mandatory = $true)][string]$ResultPath
 )
 
@@ -9,6 +10,8 @@ $result = [ordered]@{
   ok = $false
   dnsName = $null
   url = $null
+  pwaUrl = $null
+  pwaError = $null
   error = $null
 }
 
@@ -37,6 +40,12 @@ try {
   $result.ok = $true
   $result.dnsName = $dnsName
   $result.url = "https://$dnsName/"
+  $pwaServe = & $tailscale serve --bg --yes --https=$PwaPort "http://127.0.0.1:$Port" 2>&1
+  if ($LASTEXITCODE -ne 0) {
+    $result.pwaError = ($pwaServe | Out-String).Trim()
+  } else {
+    $result.pwaUrl = "https://$dnsName`:$PwaPort/"
+  }
 } catch {
   $result.error = $_.Exception.Message
 }

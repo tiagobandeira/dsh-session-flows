@@ -44,13 +44,20 @@ Funnel, não faça port forwarding e não abra a porta do DSH no roteador.
 4. Rode [`scripts/windows/start-mobile.cmd`](../scripts/windows/start-mobile.cmd).
    Ele:
    - sobe o host Web com `--profile web` em `127.0.0.1:3080`;
-   - configura `tailscale serve --bg --yes http://127.0.0.1:3080` (via UAC);
+   - configura `tailscale serve --bg --yes http://127.0.0.1:3080` e
+     `tailscale serve --bg --yes --https=8443 http://127.0.0.1:3080` (via UAC);
    - descobre o nome MagicDNS e passa `--public-url` e `--trusted-host`;
-   - imprime a URL e o comando para parar.
+   - imprime as URLs do DSH Web e do PWA Session flows e o comando para parar.
 5. No PC, abra a URL tokenizada que o terminal imprimiu. No Web, abra
    **Settings → Remote connection** e crie o QR code do seu celular.
 6. No celular, abra `https://<máquina>.<tailnet>.ts.net/`, faça o pareamento e
    abra **Fluxos** na barra lateral.
+   Para o **app Session flows** separado, use a URL impressa pelo script:
+   `https://<máquina>.<tailnet>.ts.net:8443/session-flows-app/`, instale pelo
+   Chrome e pareie dentro do app instalado (aprove em **Settings → Remote
+   connection → Pairing requests** no PC). O PWA do DSH em 443 e o PWA do
+   Session flows em 8443 são apps/origins separados; cookies do navegador não
+   passam para o app instalado.
 7. Para parar, rode
    [`scripts/windows/stop-mobile.cmd`](../scripts/windows/stop-mobile.cmd).
    Para reiniciar, `restart-mobile.cmd`.
@@ -73,6 +80,7 @@ O host Web precisa escutar apenas no loopback e ser publicado pelo Tailscale:
 
 ```powershell
 tailscale serve --bg --yes http://127.0.0.1:3080
+tailscale serve --bg --yes --https=8443 http://127.0.0.1:3080
 tailscale status --json
 ```
 
@@ -124,5 +132,7 @@ manualmente.
 | “Close DeepSeek Harness completely” | Feche o Desktop e o ícone na bandeja. |
 | QR não funciona | Abra o Web no PC, entre em **Settings → Remote connection** e gere/aprove o pareamento. |
 | PWA não instala | O PWA precisa de HTTPS; use o caminho Tailscale Serve, não `-NoHttps`/`-AllowLan`. |
+| App Session flows abre a raiz ou dá Forbidden | Use a URL própria em `:8443/session-flows-app/`; o PWA do DSH em 443 tem escopo `/` e abre a raiz. |
+| App instalado não mantém a sessão | Pareie dentro do app; cookies do navegador e do app instalado são separados. |
 | Modelo falha com credencial | Selecione uma rota da conta DeepSeek ou configure a API key no DSH. |
 | O plugin não aparece | Confirme que ele foi instalado no perfil `web` e habilitado; abra **Fluxos**. |

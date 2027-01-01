@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
   [int]$Port = 3080,
+  [int]$PwaPort = 8443,
   [switch]$AllowLan,
   [switch]$NoHttps
 )
@@ -111,6 +112,9 @@ if ($listener) {
 
 $bindHost = $null
 $browserUrl = $null
+$pwaUrl = $null
+$pwaError = $null
+$serveResult = $null
 $appArguments = @()
 if ($AllowLan) {
   $bindHost = Find-LanAddress
@@ -130,7 +134,7 @@ if ($AllowLan) {
     $helper = Join-Path $PSScriptRoot 'tailscale-serve.ps1'
     if (Test-Path -LiteralPath $resultPath) { Remove-Item -LiteralPath $resultPath -Force }
     if (Test-Path -LiteralPath $helper) {
-      $argumentLine = "-NoProfile -ExecutionPolicy Bypass -File `"$helper`" -Port $Port -ResultPath `"$resultPath`""
+      $argumentLine = "-NoProfile -ExecutionPolicy Bypass -File `"$helper`" -Port $Port -PwaPort $PwaPort -ResultPath `"$resultPath`""
       try {
         $null = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList $argumentLine
       } catch {
@@ -144,6 +148,11 @@ if ($AllowLan) {
           $bindHost = '127.0.0.1'
           $browserUrl = "https://$($serveResult.dnsName)/"
           $appArguments = @('--public-url', $browserUrl, '--trusted-host', $serveResult.dnsName)
+          if ($serveResult.pwaUrl) {
+            $pwaUrl = "$($serveResult.pwaUrl)session-flows-app/"
+          } elseif ($serveResult.pwaError) {
+            $pwaError = $serveResult.pwaError
+          }
           $httpsReady = $true
         } else {
           Write-Warning "Tailscale Serve HTTPS was not configured: $($serveResult.error)"
@@ -165,6 +174,11 @@ if ($AllowLan) {
 
 Write-Host ''
 Write-Host "DSH Web profile: $browserUrl"
+if ($pwaUrl) {
+  Write-Host "Session flows PWA: $pwaUrl"
+} elseif ($pwaError) {
+  Write-Warning "Session flows PWA HTTPS was not configured: $pwaError"
+}
 Write-Host 'The PC browser should open the tokenized startup URL from the terminal output.'
 Write-Host 'In the Web app, open Settings -> Remote connection to create the QR code or approve a pairing request.'
 Write-Host 'The phone uses the DSH Web UI; the sidebar entry "Fluxos" is this plugin.'
