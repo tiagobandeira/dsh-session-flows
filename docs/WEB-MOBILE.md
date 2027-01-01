@@ -58,8 +58,8 @@ the warning.
 
 ## Requirements
 
-- DeepSeek Harness `0.3.0-rc.2` (the Desktop installation on Windows is needed
-  only by the optional helper).
+- DeepSeek Harness `0.3.0-rc.2` or `0.4.0-rc.2` (the Desktop installation on
+  Windows is needed only by the optional helper).
 - Tailscale installed and connected on the PC, with MagicDNS.
 - The plugin installed in the `web` profile (the Web profile for the phone is
   not the same as the Desktop profile).

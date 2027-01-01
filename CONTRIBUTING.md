@@ -29,7 +29,11 @@ problems, request translations, and suggest work.
 - Keep one pull request focused on one issue.
 - Do not add CI, runtime dependencies, or unrelated reformatting without the
   maintainer's agreement.
-- Test manually on DSH `0.3.0-rc.2`; explain the scenario in the pull request.
+- Test manually on every DSH line declared in `engines.dsh` (currently
+  `0.3.0-rc.2` and `0.4.0-rc.2`); explain the scenario in the pull request.
+- Add a `CHANGELOG.md` entry for user-visible changes and follow the
+  [DSH compatibility review](docs/DSH-COMPATIBILITY.md) when an upgrade changes
+  a DSH API used by the plugin.
 - Update the README or docs for user-visible behavior changes.
 - Do not include personal flows, `.state`, credentials, API keys, hostnames, or
   screenshots with private data.

@@ -46,7 +46,7 @@ orchestrator.
 
 | Layer | What it uses |
 |---|---|
-| Runtime | DeepSeek Harness `0.3.0-rc.2` |
+| Runtime | DeepSeek Harness `0.3.0-rc.2` and `0.4.0-rc.2` |
 | Plugin | Cordis (host) + DSH Web client |
 | Backend | JavaScript ESM on Node.js, DSH session/agent/workspace APIs, SSE |
 | UI | DSH Web client plugin, React, CSS |
@@ -59,7 +59,8 @@ configured in DSH; agents keep using each session's own model.
 
 ## Installation
 
-Requires DeepSeek Harness `0.3.0-rc.2` (tested on that version).
+Requires DeepSeek Harness `0.3.0-rc.2` or `0.4.0-rc.2`. The plugin keeps the
+workspace-directory compatibility for both lines.
 
 ```bash
 git clone https://github.com/tiagobandeira/dsh-session-flows.git
@@ -166,8 +167,10 @@ can influence the language or tone of responses.
   through it. Clicking a message opens the source conversation.
 - AI creation requires existing sessions; the plugin does not create sessions.
 - This is a Web client plugin; it is not a native Desktop screen.
-- Tested on DSH `0.3.0-rc.2`; newer DSH releases may change APIs used by the
-  plugin.
+- Supports DSH `0.3.0-rc.2` and `0.4.0-rc.2`; newer DSH releases may change
+  APIs used by the plugin. See the
+  [DSH compatibility guide](docs/DSH-COMPATIBILITY.md) for the reviewed API
+  surfaces and the release checklist.
 - The Group avoids long content and markdown; the full conversation stays in the
   contact chat.
 
@@ -185,6 +188,8 @@ accepted work. Forks for personal or company use are fine under MIT. Read
 - [Detalhes em português](docs/DETAIL.pt.md)
 - [Chinese documentation](docs/DETAIL.zh.md)
 - [Running DSH Web and using it from your phone](docs/WEB-MOBILE.md)
+- [DSH compatibility and release review checklist](docs/DSH-COMPATIBILITY.md)
+- [Changelog](CHANGELOG.md)
 
 ## Screenshots
 

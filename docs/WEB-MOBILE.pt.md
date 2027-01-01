@@ -58,8 +58,8 @@ estar fechado antes de usá-lo. Limpar os dados do site restaura o aviso.
 
 ## O que você precisa
 
-- DeepSeek Harness `0.3.0-rc.2` (a instalação Desktop no Windows só é usada
-  pelo helper opcional).
+- DeepSeek Harness `0.3.0-rc.2` ou `0.4.0-rc.2` (a instalação Desktop no Windows
+  só é usada pelo helper opcional).
 - Tailscale instalado e conectado no PC, com MagicDNS.
 - O plugin instalado no perfil `web` (se você usa o Web para o celular, não é o
   mesmo perfil do Desktop).

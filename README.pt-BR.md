@@ -48,7 +48,7 @@ permite que elas se peçam coisas — sem criar um novo orquestrador por fora.
 
 | Camada | O que usa |
 |---|---|
-| Runtime | DeepSeek Harness `0.3.0-rc.2` |
+| Runtime | DeepSeek Harness `0.3.0-rc.2` e `0.4.0-rc.2` |
 | Plugin | Cordis (host) + DSH Web client |
 | Backend | JavaScript ESM em Node.js, APIs de sessões/agentes/workspaces do DSH, SSE |
 | UI | Plugin de cliente Web do DSH, React e CSS |
@@ -61,7 +61,8 @@ modelo configurado no DSH; os agentes continuam usando o modelo de cada sessão.
 
 ## Instalação
 
-Requisitos: DeepSeek Harness `0.3.0-rc.2` (testado nessa versão).
+Requisitos: DeepSeek Harness `0.3.0-rc.2` ou `0.4.0-rc.2`. O plugin mantém a
+compatibilidade do diretório do workspace para as duas linhas.
 
 ```bash
 git clone https://github.com/tiagobandeira/dsh-session-flows.git
@@ -160,8 +161,10 @@ completo.
   ele. Clique em uma mensagem abre a conversa de origem.
 - A criação com IA exige sessões existentes; o plugin não cria sessões novas.
 - O plugin é de cliente Web; não é uma tela nativa do Desktop.
-- Testado no DSH `0.3.0-rc.2`; versões novas do DSH podem mudar APIs usadas pelo
-  plugin.
+- Suporta DSH `0.3.0-rc.2` e `0.4.0-rc.2`; versões novas do DSH podem mudar APIs
+  usadas pelo plugin. Veja o
+  [guia de compatibilidade com o DSH](docs/DSH-COMPATIBILITY.pt.md) para as
+  superfícies revisadas e o checklist de lançamento.
 - O Grupo evita conteúdo longo e markdown; a conversa completa fica no chat do
   contato.
 
@@ -187,6 +190,8 @@ Forks para uso pessoal ou empresarial são permitidos sob MIT. Leia
 - [Details in English](docs/DETAIL.en.md)
 - [Documentação em chinês](docs/DETAIL.zh.md)
 - [Como rodar o DSH Web e acessar pelo celular](docs/WEB-MOBILE.pt.md)
+- [Compatibilidade com o DSH e checklist de revisão](docs/DSH-COMPATIBILITY.pt.md)
+- [Changelog](CHANGELOG.md)
 
 ## Capturas
 
