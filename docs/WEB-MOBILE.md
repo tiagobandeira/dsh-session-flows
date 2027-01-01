@@ -55,14 +55,15 @@ your router.
    open **Settings → Remote connection** and create the QR code for your phone.
 6. On the phone, open `https://<machine>.<tailnet>.ts.net/`, complete the
    pairing, and open **Session flows** in the sidebar.
-   For the separate **Session flows app**, use the URL printed by the script:
-   `https://<machine>.<tailnet>.ts.net:8443/session-flows-app/`, install it
-   from Chrome, and pair inside the installed app (approve it under
-   **Settings → Remote connection → Pairing requests** on the PC). The DSH PWA
-   on 443 and the Session flows PWA on 8443 are separate apps/origins; browser
-   cookies do not transfer to the installed app. The 8443 origin serves only
-   Session flows (`/` redirects to `/session-flows-app/`); the DSH root manifest
-   is not served there.
+   For the **Session flows app on Android**, install from the default origin:
+   `https://<machine>.<tailnet>.ts.net/session-flows-app/` (or from the root).
+   The plugin serves the Session flows manifest at `/manifest.webmanifest`, so
+   an app installed from the root is Session flows with `start_url`
+   `/session-flows-app/`. DSH Web still opens at `/` in the browser. Pair inside
+   the installed app (approve it under **Settings → Remote connection → Pairing
+   requests** on the PC).
+   The `:8443` endpoint is for Chrome on the PC; the **Android WebAPK does not
+   support a custom port in the manifest** — on the phone, use 443.
 7. To stop, run [`scripts/windows/stop-mobile.cmd`](../scripts/windows/stop-mobile.cmd).
    To restart, run `restart-mobile.cmd`.
 
@@ -136,7 +137,8 @@ DSH installation's Web host command with the same flags and run
 | “Close DeepSeek Harness completely” | Close the Desktop app and the tray icon. |
 | QR does not work | Open the Web UI on the PC, go to **Settings → Remote connection**, and generate/approve the pairing. |
 | PWA will not install | The PWA needs HTTPS; use Tailscale Serve, not `-NoHttps`/`-AllowLan`. |
-| Session flows app opens the root or shows Forbidden | Use its own URL at `:8443/session-flows-app/`; the DSH PWA on 443 has scope `/` and launches the root. |
+| Installed app opens the root/Forbidden | Confirm the Host reloaded the plugin: `/manifest.webmanifest` must be Session flows. On Android use 443, not `:8443`. |
+| Android app shows Forbidden at `:8443` | The Android WebAPK rejects a custom port; install from the 443 origin (`/session-flows-app/` or root). |
 | Installed app keeps losing its session | Pair inside the app; browser and installed-app cookies are separate. |
 | Model fails with credentials | Select an account route or configure the API key in DSH. |
 | Plugin does not appear | Confirm it is installed and enabled in the `web` profile; open **Session flows**. |

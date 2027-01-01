@@ -28,6 +28,7 @@ import { startPwaProxy } from './pwa-proxy.js'
 
 const ROUTE = '/api/session-flows'
 const PWA_ROUTE = '/session-flows-app'
+const PWA_ROOT_MANIFEST = '/manifest.webmanifest'
 const PWA_DIRECTORY = path.resolve(fileURLToPath(new URL('./pwa/dist/', import.meta.url)))
 const PWA_CONTENT_TYPES = new Map([
   ['.html', 'text/html; charset=utf-8'],
@@ -483,6 +484,20 @@ export function apply(ctx, config) {
   }), 'session-flows: serve the PWA')
 
   ctx.effect(() => {
+    try {
+      return ctx.webServer.register({
+        kind: 'exact',
+        path: PWA_ROOT_MANIFEST,
+        auth: 'anonymous',
+        handler: servePwaManifest,
+      })
+    } catch (error) {
+      ctx.logger?.error?.(`session-flows: could not take over the root PWA manifest: ${error instanceof Error ? error.message : String(error)}`)
+      return () => {}
+    }
+  }, 'session-flows: install Session flows from the root origin')
+
+  ctx.effect(() => {
     let server
     let timer
     let closed = false
@@ -826,6 +841,26 @@ async function servePwa(req, res) {
   })
   if (req.method === 'HEAD') res.end()
   else res.end(data)
+}
+
+async function servePwaManifest(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { ...PWA_SECURITY_HEADERS, Allow: 'GET, HEAD' })
+    res.end()
+    return
+  }
+  try {
+    const data = await readFile(path.join(PWA_DIRECTORY, 'manifest.webmanifest'))
+    res.writeHead(200, {
+      ...PWA_SECURITY_HEADERS,
+      'Content-Type': 'application/manifest+json; charset=utf-8',
+      'Cache-Control': 'no-cache',
+    })
+    if (req.method === 'HEAD') res.end()
+    else res.end(data)
+  } catch {
+    pwaNotFound(res)
+  }
 }
 
 function pwaNotFound(res) {

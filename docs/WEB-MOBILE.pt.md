@@ -53,14 +53,15 @@ Funnel, não faça port forwarding e não abra a porta do DSH no roteador.
    **Settings → Remote connection** e crie o QR code do seu celular.
 6. No celular, abra `https://<máquina>.<tailnet>.ts.net/`, faça o pareamento e
    abra **Fluxos** na barra lateral.
-   Para o **app Session flows** separado, use a URL impressa pelo script:
-   `https://<máquina>.<tailnet>.ts.net:8443/session-flows-app/`, instale pelo
-   Chrome e pareie dentro do app instalado (aprove em **Settings → Remote
-   connection → Pairing requests** no PC). O PWA do DSH em 443 e o PWA do
-   Session flows em 8443 são apps/origins separados; cookies do navegador não
-   passam para o app instalado. O origin 8443 serve só o Session flows
-   (`/` redireciona para `/session-flows-app/`); o manifest raiz do DSH não
-   existe ali.
+   Para o **app Session flows no Android**, instale a partir do origin padrão:
+   `https://<máquina>.<tailnet>.ts.net/session-flows-app/` (ou da raiz).
+   O plugin serve o manifest do Session flows em `/manifest.webmanifest`, então
+   o app instalado a partir da raiz é o Session flows, com `start_url`
+   `/session-flows-app/`. O DSH Web continua abrindo em `/` no navegador.
+   Pareie dentro do app instalado (aprove em **Settings → Remote connection →
+   Pairing requests** no PC).
+   O endpoint `:8443` é para o Chrome do PC; o **WebAPK do Android não aceita
+   porta customizada no manifest** — no celular, use 443.
 7. Para parar, rode
    [`scripts/windows/stop-mobile.cmd`](../scripts/windows/stop-mobile.cmd).
    Para reiniciar, `restart-mobile.cmd`.
@@ -135,7 +136,8 @@ manualmente.
 | “Close DeepSeek Harness completely” | Feche o Desktop e o ícone na bandeja. |
 | QR não funciona | Abra o Web no PC, entre em **Settings → Remote connection** e gere/aprove o pareamento. |
 | PWA não instala | O PWA precisa de HTTPS; use o caminho Tailscale Serve, não `-NoHttps`/`-AllowLan`. |
-| App Session flows abre a raiz ou dá Forbidden | Use a URL própria em `:8443/session-flows-app/`; o PWA do DSH em 443 tem escopo `/` e abre a raiz. |
+| App instalado abre a raiz/Forbidden | Confirme que o Host recarregou o plugin: `/manifest.webmanifest` deve ser o Session flows. No Android use 443, não `:8443`. |
+| App instalado no Android dá Forbidden em `:8443` | O WebAPK do Android não aceita porta customizada; instale pelo origin 443 (`/session-flows-app/` ou raiz). |
 | App instalado não mantém a sessão | Pareie dentro do app; cookies do navegador e do app instalado são separados. |
 | Modelo falha com credencial | Selecione uma rota da conta DeepSeek ou configure a API key no DSH. |
 | O plugin não aparece | Confirme que ele foi instalado no perfil `web` e habilitado; abra **Fluxos**. |

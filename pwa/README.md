@@ -9,9 +9,13 @@ The final screens will follow the prototypes in [`design/`](design/).
 
 ## Test on the phone
 
-1. Open the PWA URL printed by `start-mobile` (it uses its own HTTPS origin):
+1. On Android, open the default HTTPS origin (443) — no custom port:
 
-   `https://<your-dsh-host>:8443/session-flows-app/`
+   `https://<your-dsh-host>/session-flows-app/`
+
+   The DSH Web root `https://<your-dsh-host>/` also installs Session flows now
+   (the plugin serves its manifest at the root; see below). The `:8443` origin
+   is for desktop Chrome only.
 2. Install it:
    - Android/Chrome: menu → **Instalar app** or **Adicionar à tela inicial**.
    - iPhone/Safari: **Compartilhar → Adicionar à Tela de Início**.
@@ -34,24 +38,28 @@ already signed in but the installed app shows **Forbidden**, use the in-app
 pairing flow above; do not sign in only in the browser and assume the installed
 app inherits it.
 
-## Why the PWA uses port 8443
+## Install origins (Android vs desktop)
 
-The DSH Web itself serves a root manifest with scope `/`. A PWA installed from
-`https://<host>/session-flows-app/` on the same origin (443) is therefore the
-DSH Web app, not this one: it launches `/`, hits the DSH Web authentication, and
-never reaches the Session flows pairing screen.
+Android Chrome installs a PWA as a **WebAPK**, and the WebAPK installer does not
+support a custom port in the web manifest. That is why an installed app at
+`:8443` works on desktop Chrome but lands on the DSH root app on Android.
 
-`start-mobile` publishes the same host on a second Tailscale Serve HTTPS port,
-8443, backed by a small plugin proxy. That origin exposes **only** the Session
-flows shell, its API/SSE, and the official DSH pairing endpoints: `/` redirects
-to `/session-flows-app/`, `/manifest.webmanifest` is this PWA's manifest, and
-the DSH Web root manifest is not served there. Chrome/Android therefore installs
-**Session flows** as its own app with `start_url` `/session-flows-app/`. The DSH
-Web remains on 443 and its PWA is untouched. The certificate and tunnel are the
-same; there is no Funnel, no new public exposure, and no new auth token.
+For Android the PWA therefore uses the default HTTPS origin (443):
 
-The PWA's "Abrir o DSH Web" link points to the DSH Web at 443, not to the
-dedicated 8443 origin.
+- The plugin serves this PWA's manifest at `/manifest.webmanifest`, replacing
+  the DSH root manifest for installation. Installing from the DSH Web root or
+  from `/session-flows-app/` yields **Session flows** with `start_url`
+  `/session-flows-app/`. The DSH Web itself still opens at `/` in the browser;
+  its installable PWA is now the Session flows PWA.
+- `start-mobile` also publishes the same host on a second Tailscale Serve HTTPS
+  port, 8443, backed by a small plugin proxy that exposes only the Session flows
+  shell, its API/SSE, and the official DSH pairing endpoints. This is an
+  optional desktop origin: Chrome on the PC accepts a custom port; Android
+  WebAPK does not.
+
+Both origins use the same certificate and tunnel; there is no Funnel, no new
+public exposure, and no new auth token. The PWA's "Abrir o DSH Web" link points
+to the DSH Web at 443.
 
 The installed app still has its own cookie store, so it pairs itself via the
 in-app Remote connection flow.
@@ -76,6 +84,9 @@ in-app Remote connection flow.
 - The data APIs and SSE use the DSH owner authentication; there is no new token
   and no CORS. The static PWA shell is intentionally public so the login/pairing
   screen can load before authentication.
+- The root `/manifest.webmanifest` is overridden to this PWA so Android receives
+  the correct installable manifest; it contains no user data. The DSH Web page
+  at `/` remains the DSH Web UI in the browser.
 - The PWA pairing uses the official DSH Remote connection flow: a request is
   sent, a code is shown, and a signed-in owner must approve it on the PC. The
   pairing secret is kept in memory and is never written to storage.
