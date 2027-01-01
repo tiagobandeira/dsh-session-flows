@@ -13,10 +13,13 @@ The final screens will follow the prototypes in [`design/`](design/).
 
    `https://<your-dsh-host>/session-flows-app/`
 
-   The DSH Web root `https://<your-dsh-host>/` also installs Session flows now
-   (the plugin serves its manifest at the root; see below). The `:8443` origin
-   is for desktop Chrome only.
-2. Install it:
+   The `:8443` origin is for desktop Chrome only. While unauthenticated,
+   `https://<your-dsh-host>/` is the DSH login page, not this PWA; it does not
+   register this PWA's service worker, so Chrome does not offer installation
+   there. After the DSH Web is open (authenticated), the root uses this PWA's
+   manifest, but the install page is still `/session-flows-app/`.
+2. Install it from the route page (the in-page application card is visible
+   before pairing; the Chrome menu also works):
    - Android/Chrome: menu → **Instalar app** or **Adicionar à tela inicial**.
    - iPhone/Safari: **Compartilhar → Adicionar à Tela de Início**.
 3. Open it from the home-screen icon. The installed app has its own browser
@@ -47,10 +50,11 @@ support a custom port in the web manifest. That is why an installed app at
 For Android the PWA therefore uses the default HTTPS origin (443):
 
 - The plugin serves this PWA's manifest at `/manifest.webmanifest`, replacing
-  the DSH root manifest for installation. Installing from the DSH Web root or
-  from `/session-flows-app/` yields **Session flows** with `start_url`
-  `/session-flows-app/`. The DSH Web itself still opens at `/` in the browser;
-  its installable PWA is now the Session flows PWA.
+  the DSH root manifest for installation, so the Android WebAPK does not pick
+  up the DSH root app. Install from the public `/session-flows-app/` page,
+  which registers the service worker and yields **Session flows** with
+  `start_url` `/session-flows-app/`. The DSH Web itself still opens at `/` in
+  the browser after sign-in.
 - `start-mobile` also publishes the same host on a second Tailscale Serve HTTPS
   port, 8443, backed by a small plugin proxy that exposes only the Session flows
   shell, its API/SSE, and the official DSH pairing endpoints. This is an

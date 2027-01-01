@@ -53,11 +53,13 @@ Funnel, não faça port forwarding e não abra a porta do DSH no roteador.
    **Settings → Remote connection** e crie o QR code do seu celular.
 6. No celular, abra `https://<máquina>.<tailnet>.ts.net/`, faça o pareamento e
    abra **Fluxos** na barra lateral.
-   Para o **app Session flows no Android**, instale a partir do origin padrão:
-   `https://<máquina>.<tailnet>.ts.net/session-flows-app/` (ou da raiz).
-   O plugin serve o manifest do Session flows em `/manifest.webmanifest`, então
-   o app instalado a partir da raiz é o Session flows, com `start_url`
-   `/session-flows-app/`. O DSH Web continua abrindo em `/` no navegador.
+   Para o **app Session flows no Android**, instale a partir da rota pública no
+   origin padrão: `https://<máquina>.<tailnet>.ts.net/session-flows-app/`.
+   Sem login, a raiz `/` é a página de login do DSH, não o PWA; o plugin serve
+   o manifest do Session flows em `/manifest.webmanifest` para o WebAPK não
+   escolher o app raiz do DSH. Para instalar de verdade, use a rota (ela
+   registra o service worker e mostra o card "Aplicativo" antes do pareamento).
+   O DSH Web continua abrindo em `/` no navegador.
    Pareie dentro do app instalado (aprove em **Settings → Remote connection →
    Pairing requests** no PC).
    O endpoint `:8443` é para o Chrome do PC; o **WebAPK do Android não aceita

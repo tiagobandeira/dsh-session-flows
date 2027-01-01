@@ -55,13 +55,14 @@ your router.
    open **Settings → Remote connection** and create the QR code for your phone.
 6. On the phone, open `https://<machine>.<tailnet>.ts.net/`, complete the
    pairing, and open **Session flows** in the sidebar.
-   For the **Session flows app on Android**, install from the default origin:
-   `https://<machine>.<tailnet>.ts.net/session-flows-app/` (or from the root).
-   The plugin serves the Session flows manifest at `/manifest.webmanifest`, so
-   an app installed from the root is Session flows with `start_url`
-   `/session-flows-app/`. DSH Web still opens at `/` in the browser. Pair inside
-   the installed app (approve it under **Settings → Remote connection → Pairing
-   requests** on the PC).
+   For the **Session flows app on Android**, install from the public route on
+   the default origin: `https://<machine>.<tailnet>.ts.net/session-flows-app/`.
+   While signed out, `/` is the DSH login page, not this PWA. The plugin serves
+   the Session flows manifest at `/manifest.webmanifest` so the WebAPK does not
+   pick the DSH root app; the route is the install page because it registers
+   the service worker and shows the application card before pairing. DSH Web
+   still opens at `/` in the browser. Pair inside the installed app (approve it
+   under **Settings → Remote connection → Pairing requests** on the PC).
    The `:8443` endpoint is for Chrome on the PC; the **Android WebAPK does not
    support a custom port in the manifest** — on the phone, use 443.
 7. To stop, run [`scripts/windows/stop-mobile.cmd`](../scripts/windows/stop-mobile.cmd).
