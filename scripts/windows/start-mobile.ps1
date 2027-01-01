@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
   [int]$Port = 3080,
+  [int]$EdgeBackendPort = 3098,
   [int]$PwaPort = 8443,
   [int]$PwaBackendPort = 3090,
   [switch]$AllowLan,
@@ -135,7 +136,7 @@ if ($AllowLan) {
     $helper = Join-Path $PSScriptRoot 'tailscale-serve.ps1'
     if (Test-Path -LiteralPath $resultPath) { Remove-Item -LiteralPath $resultPath -Force }
     if (Test-Path -LiteralPath $helper) {
-      $argumentLine = "-NoProfile -ExecutionPolicy Bypass -File `"$helper`" -Port $Port -PwaPort $PwaPort -PwaBackendPort $PwaBackendPort -ResultPath `"$resultPath`""
+      $argumentLine = "-NoProfile -ExecutionPolicy Bypass -File `"$helper`" -Port $Port -FrontBackendPort $EdgeBackendPort -PwaPort $PwaPort -PwaBackendPort $PwaBackendPort -ResultPath `"$resultPath`""
       try {
         $null = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList $argumentLine
       } catch {
@@ -188,6 +189,7 @@ Write-Host 'To stop the Web host later, run stop-mobile.cmd. To restart it, run 
 Write-Host ''
 
 $env:ELECTRON_RUN_AS_NODE = '1'
+$env:DSH_SESSION_FLOWS_EDGE_PORT = "$EdgeBackendPort"
 $env:DSH_SESSION_FLOWS_PWA_PORT = "$PwaBackendPort"
 Set-Location $(if ($ownerHome) { $ownerHome } else { $env:USERPROFILE })
 & $exe $bin --profile web --host $bindHost --port $Port @appArguments

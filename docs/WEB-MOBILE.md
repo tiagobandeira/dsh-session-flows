@@ -46,7 +46,8 @@ your router.
 4. Run [`scripts/windows/start-mobile.cmd`](../scripts/windows/start-mobile.cmd).
    It:
    - starts the Web host with `--profile web` on `127.0.0.1:3080`;
-   - configures `tailscale serve --bg --yes http://127.0.0.1:3080` and
+   - configures `tailscale serve --bg --yes http://127.0.0.1:3098` (edge proxy
+     that normalizes Android PWA `Sec-Fetch-Site` navigation) and
      `tailscale serve --bg --yes --https=8443 http://127.0.0.1:3090`
      (the plugin's dedicated proxy, via UAC);
    - discovers the MagicDNS name and passes `--public-url` and `--trusted-host`;
@@ -84,7 +85,7 @@ keep the files together.
 The Web host must listen only on loopback and be published by Tailscale:
 
 ```powershell
-tailscale serve --bg --yes http://127.0.0.1:3080
+tailscale serve --bg --yes http://127.0.0.1:3098
 tailscale serve --bg --yes --https=8443 http://127.0.0.1:3090
 tailscale status --json
 ```
@@ -140,6 +141,7 @@ DSH installation's Web host command with the same flags and run
 | PWA will not install | The PWA needs HTTPS; use Tailscale Serve, not `-NoHttps`/`-AllowLan`. |
 | Installed app opens the root/Forbidden | Confirm the Host reloaded the plugin: `/manifest.webmanifest` must be Session flows. On Android use 443, not `:8443`. |
 | Android app shows Forbidden at `:8443` | The Android WebAPK rejects a custom port; install from the 443 origin (`/session-flows-app/` or root). |
+| Android app still shows 403 on 443 | DSH rejects navigation with `Sec-Fetch-Site: cross-site`; `start-mobile` must use the 3098 edge proxy on 443 and the Host must reload the plugin. |
 | Installed app keeps losing its session | Pair inside the app; browser and installed-app cookies are separate. |
 | Model fails with credentials | Select an account route or configure the API key in DSH. |
 | Plugin does not appear | Confirm it is installed and enabled in the `web` profile; open **Session flows**. |

@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
   [int]$Port = 3080,
+  [int]$FrontBackendPort = 3098,
   [int]$PwaPort = 8443,
   [int]$PwaBackendPort = 3090,
   [Parameter(Mandatory = $true)][string]$ResultPath
@@ -24,7 +25,7 @@ try {
     $tailscale = $command.Source
   }
 
-  $serve = & $tailscale serve --bg --yes "http://127.0.0.1:$Port" 2>&1
+  $serve = & $tailscale serve --bg --yes "http://127.0.0.1:$FrontBackendPort" 2>&1
   if ($LASTEXITCODE -ne 0) {
     throw ($serve | Out-String).Trim()
   }

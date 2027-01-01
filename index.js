@@ -25,6 +25,7 @@ import { createFlowPromptManager } from './lib/prompts.js'
 import { resolveFlowSessions } from './lib/resolve.js'
 import { ensureFlowsDirectory, resolveFlowsDirectory } from './lib/storage.js'
 import { startPwaProxy } from './pwa-proxy.js'
+import { startDshEdgeProxy } from './edge-proxy.js'
 
 const ROUTE = '/api/session-flows'
 const PWA_ROUTE = '/session-flows-app'
@@ -516,6 +517,26 @@ export function apply(ctx, config) {
       server?.close()
     }
   }, 'session-flows: serve the PWA on its own origin')
+
+  ctx.effect(() => {
+    let server
+    let timer
+    let closed = false
+    const start = () => {
+      if (closed) return
+      try {
+        server = startDshEdgeProxy({ targetOrigin: ctx.webServer.getOrigin(), logger: ctx.logger })
+      } catch {
+        timer = setTimeout(start, 250)
+      }
+    }
+    start()
+    return () => {
+      closed = true
+      if (timer !== undefined) clearTimeout(timer)
+      server?.close()
+    }
+  }, 'session-flows: normalize Android PWA navigation')
 
   async function handleSaveInstructions(req, res) {
     try {

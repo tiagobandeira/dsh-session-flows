@@ -65,6 +65,24 @@ Both origins use the same certificate and tunnel; there is no Funnel, no new
 public exposure, and no new auth token. The PWA's "Abrir o DSH Web" link points
 to the DSH Web at 443.
 
+## Android installed PWA: `Sec-Fetch-Site`
+
+Chrome on Android can launch an installed PWA with
+`Sec-Fetch-Site: cross-site`, even when it is opening its own origin. DSH
+0.3.0-rc rejects that with 403 before routing or authentication, including the
+public PWA shell and manifest. The PC browser and a normal browser tab usually
+do not send that mark, which is why they work.
+
+`start-mobile` therefore points Tailscale 443 at a small edge proxy (local port
+3098). It normalizes only top-level GET/HEAD document navigations from
+`cross-site` to `none`; API/pairing requests and cross-site actions keep the
+DSH protection. It forwards WebSocket upgrades for the DSH Web. The PWA files
+are still served by the DSH plugin; the `:8443` proxy remains the desktop-only
+origin.
+
+If that still fails, the next fix is to serve the static PWA shell from its own
+server/origin and proxy only `/api/session-flows` and `/pairing` to DSH.
+
 The installed app still has its own cookie store, so it pairs itself via the
 in-app Remote connection flow.
 
