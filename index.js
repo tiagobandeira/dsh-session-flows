@@ -685,6 +685,13 @@ export function apply(ctx, config) {
         sendJson(res, 409, { error: 'not-web' })
         return
       }
+      let createShortcut = false
+      try {
+        const payload = await readJsonBody(req, MAX_ACTION_BODY_BYTES)
+        createShortcut = payload?.createShortcut === true
+      } catch {
+        createShortcut = false
+      }
       const activation = await readRemoteActivationState(flowsDirectory)
       if (isRemoteActivationActive(activation)) {
         sendJson(res, 409, { error: 'activation-in-progress', activation })
@@ -695,7 +702,7 @@ export function apply(ctx, config) {
         sendJson(res, 409, { error: 'tailscale-not-ready', tailscale })
         return
       }
-      await startRemoteActivation({ flowsDirectory, ctx, logger: ctx.logger })
+      await startRemoteActivation({ flowsDirectory, ctx, logger: ctx.logger, createShortcut })
       sendJson(res, 202, { ok: true })
     } catch (error) {
       ctx.logger?.error?.(`session-flows: could not start remote activation: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)

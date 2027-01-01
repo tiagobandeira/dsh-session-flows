@@ -100,6 +100,12 @@ rodar `start-mobile`; essa ação é separada da instalação do plugin.
 A ação aparece quando o painel é aberto no endereço de loopback (por exemplo
 `http://127.0.0.1:3080`); ela fica intencionalmente oculta numa página acessada
 remotamente.
+No diálogo de confirmação, **Não perguntar novamente** guarda a escolha neste
+navegador: as ativações seguintes pulam o aviso quando o Tailscale está pronto.
+**Criar atalho no Desktop** (Windows) cria um atalho que inicia o host HTTPS
+direto com o mesmo perfil; o Tailscale Serve precisa continuar configurado, e o
+host local deve estar fechado antes de usar o atalho. Limpar os dados do site no
+navegador restaura o aviso.
 
 ## Uso rápido
 

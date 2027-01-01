@@ -29,6 +29,7 @@ window.__ModuleLoader__.load({
     const FLOW_SELECTION_STORAGE_KEY = 'dsh.sessionFlows.selection.v1'
     const DRAFT_STORAGE_KEY = 'dsh.sessionFlows.instructionDrafts.v1'
     const CHAT_DRAFT_STORAGE_KEY = 'dsh.sessionFlows.chatDrafts.v1'
+    const REMOTE_DONT_ASK_KEY = 'dsh.sessionFlows.remoteDontAsk.v1'
     const MAX_INSTRUCTIONS_LENGTH = 100_000
     const MAX_MESSAGE_LENGTH = 32_000
 
@@ -323,6 +324,10 @@ window.__ModuleLoader__.load({
         remoteWarningTitle: '重启 Web 主机？',
         remoteWarning: '此操作将停止当前 DSH Web 主机，并使用 Tailscale 和 HTTPS 启动新实例。当前标签页会断开，并自动打开新的 HTTPS 窗口。流程和会话仍保留在同一配置中。',
         remoteSetupUac: 'Windows 可能会请求 Tailscale Serve 的权限。',
+        remoteAddressChange: '本地地址（{url}）将不再使用；新窗口将在 Tailscale 网络的 HTTPS 地址打开。',
+        remoteDontAskAgain: '不再询问',
+        remoteCreateShortcut: '在桌面创建快捷方式，直接启动 HTTPS',
+        remoteShortcutNote: '桌面快捷方式会使用同一配置启动 HTTPS 实例，Tailscale Serve 会保持已配置。使用它之前请关闭本地主机。',
         remoteConfirm: '重启并打开 HTTPS',
         remoteCancel: '取消',
         remoteClose: '关闭',
@@ -332,6 +337,7 @@ window.__ModuleLoader__.load({
         remoteErrorTitle: '无法启用远程访问',
         remoteErrorKept: '当前主机仍在运行。没有重启任何内容。',
         remoteErrorStart: '新实例未能就绪。请重试或按照教程操作。',
+        remoteShortcutFailed: '无法创建桌面快捷方式。当前主机仍在运行。取消勾选该选项后重试，或按照教程操作。',
         remoteManualIntro: '在此系统上，请运行以下命令，通过 Tailscale 提供 DSH Web：',
         remoteManualStop: '请先停止当前 DSH Web 主机。',
         remoteTutorial: '在 GitHub 打开教程',
@@ -629,6 +635,10 @@ window.__ModuleLoader__.load({
         remoteWarningTitle: 'Restart the Web host?',
         remoteWarning: 'This stops the current DSH Web host and starts a new instance with Tailscale and HTTPS. The current tab will disconnect and a new HTTPS window will open automatically. Flows and sessions remain in the same profile.',
         remoteSetupUac: 'Windows may ask for permission for Tailscale Serve.',
+        remoteAddressChange: 'The local address ({url}) will no longer be used; the new window opens at your tailnet HTTPS address.',
+        remoteDontAskAgain: "Don't ask again",
+        remoteCreateShortcut: 'Create a Desktop shortcut to start directly over HTTPS',
+        remoteShortcutNote: 'The Desktop shortcut starts an HTTPS instance with the same profile; Tailscale Serve stays configured. Close the local host before using it.',
         remoteConfirm: 'Restart and open HTTPS',
         remoteCancel: 'Cancel',
         remoteClose: 'Close',
@@ -638,6 +648,7 @@ window.__ModuleLoader__.load({
         remoteErrorTitle: 'Could not enable remote access',
         remoteErrorKept: 'The current host is still running. Nothing was restarted.',
         remoteErrorStart: 'The new instance did not become ready. Try again or follow the tutorial.',
+        remoteShortcutFailed: 'Could not create the Desktop shortcut. The current host is still running. Uncheck the option and try again, or follow the tutorial.',
         remoteManualIntro: 'On this system, run the commands below to serve DSH Web through Tailscale:',
         remoteManualStop: 'Stop the current DSH Web host first.',
         remoteTutorial: 'Open the tutorial on GitHub',
@@ -935,6 +946,10 @@ window.__ModuleLoader__.load({
         remoteWarningTitle: 'Reiniciar o host Web?',
         remoteWarning: 'Esta ação para o host DSH Web atual e inicia uma nova instância com Tailscale e HTTPS. A aba atual será desconectada e uma nova janela HTTPS será aberta automaticamente. Fluxos e sessões continuam no mesmo perfil.',
         remoteSetupUac: 'O Windows pode pedir permissão para o Tailscale Serve.',
+        remoteAddressChange: 'O endereço local ({url}) deixa de ser usado; a nova janela abre no endereço HTTPS da sua tailnet.',
+        remoteDontAskAgain: 'Não perguntar novamente',
+        remoteCreateShortcut: 'Criar atalho no Desktop para iniciar direto no HTTPS',
+        remoteShortcutNote: 'O atalho no Desktop inicia uma instância HTTPS com o mesmo perfil; o Tailscale Serve continua configurado. Feche o host local antes de usá-lo.',
         remoteConfirm: 'Reiniciar e abrir HTTPS',
         remoteCancel: 'Cancelar',
         remoteClose: 'Fechar',
@@ -944,6 +959,7 @@ window.__ModuleLoader__.load({
         remoteErrorTitle: 'Não foi possível ativar o acesso remoto',
         remoteErrorKept: 'O host atual continua ativo. Nada foi reiniciado.',
         remoteErrorStart: 'A nova instância não ficou pronta. Tente novamente ou siga o tutorial.',
+        remoteShortcutFailed: 'Não foi possível criar o atalho no Desktop. O host atual continua ativo. Desmarque a opção e tente novamente, ou siga o tutorial.',
         remoteManualIntro: 'Neste sistema, execute os comandos abaixo para disponibilizar o DSH Web via Tailscale:',
         remoteManualStop: 'Pare o host DSH Web atual antes de iniciar o novo.',
         remoteTutorial: 'Abrir tutorial no GitHub',
@@ -3285,6 +3301,23 @@ window.__ModuleLoader__.load({
 
     function selectionKey(flowId, agentName) {
       return `${flowId}\u0000${agentName}`
+    }
+
+    function readStoredFlag(key) {
+      try {
+        return localStorage.getItem(key) === '1'
+      } catch {
+        return false
+      }
+    }
+
+    function writeStoredFlag(key, value) {
+      try {
+        if (value) localStorage.setItem(key, '1')
+        else localStorage.removeItem(key)
+      } catch {
+        // Storage may be unavailable; the toggle still works for this modal.
+      }
     }
 
     function readStoredSelections() {
@@ -6709,6 +6742,20 @@ window.__ModuleLoader__.load({
         white-space: pre-wrap;
         word-break: break-word;
       }
+      .sfp-remote-check {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 10px 0 0;
+        color: var(--dsw-alias-label-primary);
+        font-size: 12px;
+        line-height: 1.4;
+        cursor: pointer;
+      }
+      .sfp-remote-check input {
+        flex: none;
+        margin: 1px 0 0;
+      }
     `
 
     async function copyPwaLink(value) {
@@ -6921,6 +6968,9 @@ window.__ModuleLoader__.load({
       if (code === 'host-start-failed' || code === 'rollback-failed') {
         return { message: t('remoteErrorStart'), kept: false, retry: false }
       }
+      if (code === 'shortcut-failed') {
+        return { message: t('remoteShortcutFailed'), kept: true, retry: true }
+      }
       if (code === 'already-remote') {
         return { message: t('remoteAlreadyActive'), kept: false, retry: false }
       }
@@ -6944,6 +6994,9 @@ window.__ModuleLoader__.load({
       const [phase, setPhase] = useState('view')
       const [progress, setProgress] = useState(null)
       const [errorCode, setErrorCode] = useState(null)
+      const [dontAskAgain, setDontAskAgain] = useState(() => readStoredFlag(REMOTE_DONT_ASK_KEY))
+      const [createShortcut, setCreateShortcut] = useState(false)
+      const autoTriggered = useRef(false)
 
       useEffect(() => {
         let alive = true
@@ -6958,6 +7011,15 @@ window.__ModuleLoader__.load({
             if (REMOTE_ACTIVE_PHASES.has(activePhase)) {
               setProgress(activePhase)
               setPhase(REMOTE_RESTART_PHASES.has(activePhase) ? 'restarting' : 'activating')
+            } else if (
+              dontAskAgain
+              && payload?.alreadyRemote !== true
+              && payload?.tailscale?.ready === true
+              && payload?.canAutoActivate === true
+              && !autoTriggered.current
+            ) {
+              autoTriggered.current = true
+              void confirmRestart()
             }
           })
           .catch(() => {
@@ -6988,6 +7050,8 @@ window.__ModuleLoader__.load({
               const activation = payload?.activation
               if (activation?.phase === 'error') {
                 setErrorCode(typeof activation.code === 'string' ? activation.code : 'remote-activation-failed')
+                writeStoredFlag(REMOTE_DONT_ASK_KEY, false)
+                setDontAskAgain(false)
                 setPhase('error')
                 return
               }
@@ -7014,10 +7078,12 @@ window.__ModuleLoader__.load({
         setProgress(null)
         setLoadError(false)
         setLoading(true)
+        autoTriggered.current = false
         setReload(value => value + 1)
       }
 
       async function confirmRestart() {
+        writeStoredFlag(REMOTE_DONT_ASK_KEY, dontAskAgain)
         setErrorCode(null)
         setPhase('activating')
         setProgress('starting')
@@ -7025,9 +7091,12 @@ window.__ModuleLoader__.load({
           await fetchJson(REMOTE_ACTIVATE_PATH, {
             method: 'POST',
             headers: { 'X-Session-Flows-Action': 'activate-remote-device' },
+            body: JSON.stringify({ createShortcut }),
           })
         } catch (error) {
           setErrorCode(typeof error?.code === 'string' ? error.code : 'remote-activation-failed')
+          writeStoredFlag(REMOTE_DONT_ASK_KEY, false)
+          setDontAskAgain(false)
           setPhase('error')
         }
       }
@@ -7051,6 +7120,9 @@ window.__ModuleLoader__.load({
         className: 'sfp-button',
         onClick: retry,
       }, t('remoteRetry'))
+      const currentOrigin = typeof window !== 'undefined'
+        ? window.location.origin
+        : 'http://127.0.0.1:3080'
 
       let content = null
       if (loading) {
@@ -7100,6 +7172,22 @@ window.__ModuleLoader__.load({
             h('strong', null, t('remoteWarningTitle')),
             h('p', { className: 'sfp-pwa-note' }, t('remoteWarning'))),
           h('p', { className: 'sfp-pwa-note' }, t('remoteSetupUac')),
+          h('p', { className: 'sfp-pwa-note' }, t('remoteAddressChange', { url: currentOrigin })),
+          h('label', { className: 'sfp-remote-check' },
+            h('input', {
+              type: 'checkbox',
+              checked: dontAskAgain,
+              onChange: (event) => setDontAskAgain(event.target.checked),
+            }),
+            h('span', null, t('remoteDontAskAgain'))),
+          h('label', { className: 'sfp-remote-check' },
+            h('input', {
+              type: 'checkbox',
+              checked: createShortcut,
+              onChange: (event) => setCreateShortcut(event.target.checked),
+            }),
+            h('span', null, t('remoteCreateShortcut'))),
+          h('p', { className: 'sfp-pwa-note' }, t('remoteShortcutNote')),
           h('div', { className: 'sfp-pwa-actions' },
             h('button', {
               type: 'button',

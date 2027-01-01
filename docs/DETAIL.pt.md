@@ -24,6 +24,8 @@ remoto**. Ele verifica o Tailscale antes de mudar qualquer coisa. Se o Tailscale
 não estiver instalado ou conectado, mostra erro e o link do tutorial, deixando o
 host atual rodando. No Windows, depois da confirmação, substitui o host por uma
 instância HTTPS e abre a nova janela; a aba antiga desconecta.
+O aviso pode lembrar "não perguntar novamente" no navegador e, no Windows, criar
+um atalho no Desktop que inicia o host HTTPS direto na próxima vez.
 
 ## Chat do contato
 

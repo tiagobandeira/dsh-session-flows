@@ -22,6 +22,8 @@ It verifies Tailscale before changing anything. If Tailscale is
 missing or not connected, it shows an error with a tutorial link and leaves the
 current host running. On Windows, after confirmation, it replaces the host with
 an HTTPS instance and opens the new window; the old tab disconnects.
+The warning can remember "don't ask again" in the browser, and on Windows it can
+create a Desktop shortcut that starts the HTTPS host directly next time.
 
 ## Contact chat
 

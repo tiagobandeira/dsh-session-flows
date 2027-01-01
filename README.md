@@ -99,6 +99,12 @@ installing the plugin.
 The action is offered when the panel is opened at the loopback address (for
 example `http://127.0.0.1:3080`); it is intentionally hidden on a remotely
 accessed page.
+In the confirmation dialog, **Don't ask again** stores the choice in this
+browser: later activations skip the warning when Tailscale is ready. **Create a
+Desktop shortcut** (Windows) creates a shortcut that starts the HTTPS host
+directly with the same profile; the Tailscale Serve configuration must remain
+in place, and the local host must be closed before using the shortcut. Clearing
+the browser's site data restores the warning.
 
 ## Quick start
 

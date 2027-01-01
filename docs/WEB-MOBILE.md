@@ -49,6 +49,12 @@ Installing the plugin itself still does not start or restart the host.
 The action is shown only when the panel is opened at the loopback address; it is
 intentionally hidden on a remotely accessed page, so the host is not restarted
 from a phone.
+In the warning, **Don't ask again** remembers the choice in this browser, so
+later clicks skip the warning when Tailscale is ready. **Create a Desktop
+shortcut** (Windows) creates a shortcut that starts the HTTPS host directly
+with the same profile; the Tailscale Serve configuration must remain in place,
+and the local host must be closed before using it. Clearing site data restores
+the warning.
 
 ## Requirements
 

@@ -50,6 +50,11 @@ host.
 A ação aparece somente quando o painel é aberto no endereço de loopback; ela
 fica intencionalmente oculta numa página acessada remotamente, para o host não
 ser reiniciado a partir do celular.
+No aviso, **Não perguntar novamente** lembra a escolha neste navegador, então os
+cliques seguintes pulam o aviso quando o Tailscale está pronto. **Criar atalho
+no Desktop** (Windows) cria um atalho que inicia o host HTTPS direto com o mesmo
+perfil; o Tailscale Serve precisa continuar configurado, e o host local deve
+estar fechado antes de usá-lo. Limpar os dados do site restaura o aviso.
 
 ## O que você precisa
 
