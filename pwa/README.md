@@ -73,6 +73,11 @@ a Host restart.
 
    `https://<your-dsh-host>/session-flows-app/`
 
+   If that Web host was started only on loopback, use **Enable remote device**
+   in the plugin. It validates Tailscale, and on Windows replaces the
+   host with a Tailscale HTTPS instance; if Tailscale is not configured it links
+   to the tutorial without restarting the current host.
+
    The DSH Web login page at `/` is not this PWA and does not register this
    app's service worker. Install this app from the `/session-flows-app/` route.
 2. Install it:

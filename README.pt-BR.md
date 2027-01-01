@@ -72,10 +72,11 @@ habilite o plugin e procure **Fluxos** na barra lateral.
 
 O pacote ainda não está publicado no npm; a instalação é pelo clone/local.
 
-O plugin não inicia, substitui nem envolve o host do DSH. Habilitá-lo em um
-perfil DSH Web em execução acrescenta o painel Fluxos e a rota PWA
-`/session-flows-app/` ao mesmo host; a interface normal do DSH Web continua
-funcionando.
+Instalar ou habilitar o plugin não inicia, substitui nem envolve o host do DSH.
+Habilitá-lo em um perfil DSH Web em execução acrescenta o painel Fluxos e a rota
+PWA `/session-flows-app/` ao mesmo host; a interface normal do DSH Web continua
+funcionando. A ação explícita **Ativar dispositivo remoto**, descrita abaixo, só
+substitui um host local-only depois da confirmação do usuário.
 
 Use **Fluxos → Abrir PWA** para ver o link, o QR para o celular e o status do
 proxy local (Android). O QR só abre a rota da PWA; não tem token de login e não
@@ -89,6 +90,16 @@ tempo. Se seus fluxos ficarem em outra pasta, ajuste `flowsDir` na configuraçã
 do plugin.
 No DSH Desktop, **Abrir PWA** fica desabilitado com a mensagem de que só
 funciona na versão Web do DSH.
+Se este host DSH Web foi iniciado só em loopback, use **Ativar dispositivo
+remoto** no mesmo painel. Com o Tailscale conectado, o Windows substitui o host
+atual por uma nova instância HTTPS depois da confirmação, abre a nova janela
+HTTPS e desconecta a aba antiga. Se o Tailscale não estiver instalado ou
+conectado, o diálogo avisa e leva ao tutorial sem reiniciar nada. No Linux/macOS
+o diálogo mostra os comandos. Você não precisa abrir a pasta do plugin nem
+rodar `start-mobile`; essa ação é separada da instalação do plugin.
+A ação aparece quando o painel é aberto no endereço de loopback (por exemplo
+`http://127.0.0.1:3080`); ela fica intencionalmente oculta numa página acessada
+remotamente.
 
 ## Uso rápido
 

@@ -70,10 +70,12 @@ the plugin, and open **Session flows** in the sidebar.
 
 The package is not on npm yet; install it from the clone/local folder.
 
-The plugin does not start, replace, or wrap the DSH host. Enabling it in a
-running DSH Web profile adds the Session flows panel and the PWA route
-`/session-flows-app/` to that same host; the normal DSH Web interface keeps
-working as usual.
+Installing or enabling the plugin does not start, replace, or wrap the DSH
+host. Enabling it in a running DSH Web profile adds the Session flows panel and
+the PWA route `/session-flows-app/` to that same host; the normal DSH Web
+interface keeps working as usual. The explicit **Enable remote device** action
+described below can replace a local-only host with a public one only after the
+user confirms.
 
 Open **Session flows → Abrir PWA** for the link, the QR for the phone, and the
 status of the local Android proxy. The QR only opens the PWA route; it has no
@@ -86,6 +88,17 @@ because Desktop and Web must not operate the same sessions at once. If your
 flows live in another folder, set `flowsDir` in the plugin configuration.
 In the DSH Desktop app, **Abrir PWA** is disabled with a message that it only
 works in the DSH Web version.
+If this DSH Web host was started only on loopback, use **Enable remote device**
+in the same panel. With Tailscale connected, Windows replaces the
+current host with a new HTTPS instance after confirmation, opens the new HTTPS
+window, and disconnects the old tab. If Tailscale is missing or not connected,
+the dialog reports that and links to the tutorial without restarting anything.
+On Linux/macOS the dialog shows the commands instead. You do not need to open
+the plugin folder or run `start-mobile` for this; the action is separate from
+installing the plugin.
+The action is offered when the panel is opened at the loopback address (for
+example `http://127.0.0.1:3080`); it is intentionally hidden on a remotely
+accessed page.
 
 ## Quick start
 

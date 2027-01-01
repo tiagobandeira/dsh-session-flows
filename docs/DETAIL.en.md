@@ -12,11 +12,16 @@ notifications.
 The panel header has **Open PWA**. It shows the link to the PWA route of this
 DSH Web host (`/session-flows-app/`), a locally generated QR for the phone, and
 whether the local Android proxy is running. The QR has no login token and is not
-the DSH pairing QR. The plugin does not start or stop the DSH host. If the host
+the DSH pairing QR. Installing the plugin does not start or stop the DSH host. If the host
 is accessed through a public address known to DSH, the QR uses it; otherwise the
 dialog shows the local link and warns that the phone cannot reach it.
 In DSH Desktop, this button is disabled and says it only works in the DSH Web
 version.
+For a local-only DSH Web host, the panel also offers **Enable remote device**.
+It verifies Tailscale before changing anything. If Tailscale is
+missing or not connected, it shows an error with a tutorial link and leaves the
+current host running. On Windows, after confirmation, it replaces the host with
+an HTTPS instance and opens the new window; the old tab disconnects.
 
 ## Contact chat
 

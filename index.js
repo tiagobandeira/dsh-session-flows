@@ -14,6 +14,13 @@ import { createModelStore } from './lib/models.js'
 import { createExploreStore, generateExploreSuggestion } from './lib/explore.js'
 import { createPwaQrSvg } from './lib/pwa-qr.js'
 import {
+  buildManualRemoteActivation,
+  detectTailscale,
+  isRemoteActivationActive,
+  readRemoteActivationState,
+  startRemoteActivation,
+} from './lib/remote-activation.js'
+import {
   isManagedFlowMessage,
   MAX_MESSAGE_LENGTH,
 } from './lib/flow-messages.js'
@@ -34,6 +41,8 @@ const ROUTE = '/api/session-flows'
 const PWA_ROUTE = '/session-flows-app'
 const PWA_STATUS_PATH = `${ROUTE}/pwa-status`
 const PWA_QR_PATH = `${ROUTE}/pwa-qr`
+const REMOTE_STATUS_PATH = `${ROUTE}/remote-status`
+const REMOTE_ACTIVATE_PATH = `${ROUTE}/remote-activate`
 const PWA_DIRECTORY = path.resolve(fileURLToPath(new URL('./pwa/dist/', import.meta.url)))
 const PWA_CONTENT_TYPES = new Map([
   ['.html', 'text/html; charset=utf-8'],
@@ -86,6 +95,7 @@ const DECIDE_ACTION = 'decide-action'
 const CHAT_ACTION = 'send-chat-message'
 const CANCEL_ACTION = 'cancel-queued-message'
 const READ_NOTIFICATIONS_ACTION = 'read-notifications'
+const ACTIVATE_REMOTE_ACTION = 'activate-remote-device'
 const CHAT_REQUEST_PREFIX = 'session-flows:chat:'
 const MAX_INSTRUCTIONS_BODY_BYTES = 1024 * 1024
 const MAX_CHAT_BODY_BYTES = 256 * 1024
@@ -111,9 +121,10 @@ const POST_PATHS = new Set([
   PROMPT_PATH,
   QUEUE_PATH,
   NOTIFICATIONS_READ_PATH,
+  REMOTE_ACTIVATE_PATH,
 ])
 
-export const inject = ['agents', 'sessionController', 'sessionQuery', 'webServer', 'workspaceRegistry']
+export const inject = ['agents', 'connection', 'sessionController', 'sessionQuery', 'webServer', 'workspaceRegistry']
 
 /**
  * @param {import('@deepseek-ai/cordis').Context} ctx
@@ -418,6 +429,10 @@ export function apply(ctx, config) {
         await handleCancelQueuedMessage(req, res)
         return
       }
+      if (url.pathname === REMOTE_ACTIVATE_PATH && req.method === 'POST') {
+        await handleRemoteActivate(req, res)
+        return
+      }
       if (req.method !== 'GET') {
         res.setHeader('Allow', POST_PATHS.has(url.pathname) ? 'POST' : 'GET')
         sendJson(res, 405, { error: 'method-not-allowed' })
@@ -560,6 +575,11 @@ export function apply(ctx, config) {
         return
       }
 
+      if (url.pathname === REMOTE_STATUS_PATH) {
+        await handleRemoteStatus(res)
+        return
+      }
+
       if (url.pathname === PWA_STATUS_PATH) {
         sendJson(res, 200, pwaStatus())
         return
@@ -614,6 +634,72 @@ export function apply(ctx, config) {
         port: Number(process.env.DSH_SESSION_FLOWS_EDGE_PORT ?? 3098),
         running: edgeProxyServer?.listening === true,
       },
+    }
+  }
+
+  function remoteAlreadyActive() {
+    // DSH_WEB_URL falls back to the listener origin on a local-only host, so
+    // it is not evidence of remote readiness. The connection service is the
+    // authority on whether a non-loopback trusted host was admitted at boot.
+    return ctx.connection?.allowsRemoteAuthorities === true
+  }
+
+  async function handleRemoteStatus(res) {
+    const base = pwaStatus()
+    const activation = await readRemoteActivationState(flowsDirectory)
+    const activationActive = isRemoteActivationActive(activation)
+    const tailscale = activationActive ? null : await detectTailscale()
+    sendJson(res, 200, {
+      host: {
+        origin: ctx.webServer.getOrigin(),
+        publicUrl: base.publicUrl,
+        profile: base.profile,
+        desktop: base.desktop,
+      },
+      alreadyRemote: remoteAlreadyActive(),
+      platform: process.platform,
+      canAutoActivate: process.platform === 'win32',
+      tailscale,
+      activation,
+      manual: process.platform === 'win32'
+        ? null
+        : buildManualRemoteActivation({
+          tailscale,
+          edgePort: Number(process.env.DSH_SESSION_FLOWS_EDGE_PORT ?? 3098),
+        }),
+    })
+  }
+
+  async function handleRemoteActivate(req, res) {
+    if (!requireAction(req, res, ACTIVATE_REMOTE_ACTION)) return
+    try {
+      if (remoteAlreadyActive()) {
+        sendJson(res, 409, { error: 'already-remote' })
+        return
+      }
+      if (process.platform !== 'win32') {
+        sendJson(res, 409, { error: 'manual-only' })
+        return
+      }
+      if (pwaStatus().desktop) {
+        sendJson(res, 409, { error: 'not-web' })
+        return
+      }
+      const activation = await readRemoteActivationState(flowsDirectory)
+      if (isRemoteActivationActive(activation)) {
+        sendJson(res, 409, { error: 'activation-in-progress', activation })
+        return
+      }
+      const tailscale = await detectTailscale()
+      if (!tailscale.ready) {
+        sendJson(res, 409, { error: 'tailscale-not-ready', tailscale })
+        return
+      }
+      await startRemoteActivation({ flowsDirectory, ctx, logger: ctx.logger })
+      sendJson(res, 202, { ok: true })
+    } catch (error) {
+      ctx.logger?.error?.(`session-flows: could not start remote activation: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+      sendJson(res, 500, { error: 'remote-activation-failed' })
     }
   }
 

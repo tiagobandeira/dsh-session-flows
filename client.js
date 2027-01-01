@@ -18,6 +18,8 @@ window.__ModuleLoader__.load({
     const GENERATE_PATH = `${API_URL}/generate`
     const PWA_STATUS_PATH = `${API_URL}/pwa-status`
     const PWA_QR_PATH = `${API_URL}/pwa-qr`
+    const REMOTE_STATUS_PATH = `${API_URL}/remote-status`
+    const REMOTE_ACTIVATE_PATH = `${API_URL}/remote-activate`
     const ACTIONS_DECIDE_PATH = `${API_URL}/actions/decide`
     const PROMPT_PATH = `${API_URL}/prompt`
     const QUEUE_PATH = `${API_URL}/queue`
@@ -308,6 +310,34 @@ window.__ModuleLoader__.load({
         pwaPairingNote: '二维码只打开 PWA。手机首次访问仍使用 DSH 官方配对流程。',
         pwaClose: '关闭',
         pwaWebOnly: '打开 PWA 仅适用于 DSH Web 版本。',
+        remoteEnable: '启用远程设备',
+        remoteTitle: '启用远程设备',
+        remoteChecking: '正在检查 Tailscale...',
+        remoteTailscaleMissing: '未找到 Tailscale。请先在电脑和手机上安装并连接 Tailscale。',
+        remoteTailscaleDisconnected: '已安装 Tailscale，但尚未连接。请先连接电脑和手机。',
+        remoteTailscaleNoDns: 'Tailscale 已连接，但 MagicDNS 不可用。',
+        remoteTailscaleUnavailable: '无法检查 Tailscale。请检查安装并按照教程操作。',
+        remoteTailscaleCancelled: 'Tailscale 权限请求已取消。',
+        remoteTailscaleSetupFailed: '无法配置 Tailscale Serve。请确认 Tailscale 已连接，然后重试。',
+        remoteAlreadyActive: '此主机已启用远程访问。',
+        remoteWarningTitle: '重启 Web 主机？',
+        remoteWarning: '此操作将停止当前 DSH Web 主机，并使用 Tailscale 和 HTTPS 启动新实例。当前标签页会断开，并自动打开新的 HTTPS 窗口。流程和会话仍保留在同一配置中。',
+        remoteSetupUac: 'Windows 可能会请求 Tailscale Serve 的权限。',
+        remoteConfirm: '重启并打开 HTTPS',
+        remoteCancel: '取消',
+        remoteClose: '关闭',
+        remoteConfiguring: '正在配置 Tailscale... 如出现 Windows 权限请求，请确认。',
+        remoteRestarting: '正在重启 DSH Web 服务器... 新的 HTTPS 窗口会自动打开。',
+        remoteActivating: '正在启用远程访问...',
+        remoteErrorTitle: '无法启用远程访问',
+        remoteErrorKept: '当前主机仍在运行。没有重启任何内容。',
+        remoteErrorStart: '新实例未能就绪。请重试或按照教程操作。',
+        remoteManualIntro: '在此系统上，请运行以下命令，通过 Tailscale 提供 DSH Web：',
+        remoteManualStop: '请先停止当前 DSH Web 主机。',
+        remoteTutorial: '在 GitHub 打开教程',
+        remoteRetry: '再次检查',
+        remoteStatusFailed: '无法读取当前状态。',
+        remoteTutorialUrl: 'https://github.com/tiagobandeira/dsh-session-flows/blob/dev/docs/WEB-MOBILE.md',
       },
       en: {
         panel: 'Flows',
@@ -586,6 +616,34 @@ window.__ModuleLoader__.load({
         pwaPairingNote: 'The QR opens the PWA. The first phone access still uses the official DSH pairing flow.',
         pwaClose: 'Close',
         pwaWebOnly: 'Opening the PWA only works in the DSH Web version.',
+        remoteEnable: 'Enable remote device',
+        remoteTitle: 'Enable remote device',
+        remoteChecking: 'Checking Tailscale...',
+        remoteTailscaleMissing: 'Tailscale was not found. Install and connect Tailscale on both the PC and the phone first.',
+        remoteTailscaleDisconnected: 'Tailscale is installed but not connected. Connect the PC and the phone first.',
+        remoteTailscaleNoDns: 'Tailscale is connected, but MagicDNS is not available.',
+        remoteTailscaleUnavailable: 'Could not inspect Tailscale. Check the installation and follow the tutorial.',
+        remoteTailscaleCancelled: 'The Tailscale permission request was cancelled.',
+        remoteTailscaleSetupFailed: 'Could not configure Tailscale Serve. Make sure Tailscale is connected and try again.',
+        remoteAlreadyActive: 'Remote access is already active on this host.',
+        remoteWarningTitle: 'Restart the Web host?',
+        remoteWarning: 'This stops the current DSH Web host and starts a new instance with Tailscale and HTTPS. The current tab will disconnect and a new HTTPS window will open automatically. Flows and sessions remain in the same profile.',
+        remoteSetupUac: 'Windows may ask for permission for Tailscale Serve.',
+        remoteConfirm: 'Restart and open HTTPS',
+        remoteCancel: 'Cancel',
+        remoteClose: 'Close',
+        remoteConfiguring: 'Configuring Tailscale... Confirm the Windows permission prompt if it appears.',
+        remoteRestarting: 'Restarting the DSH Web server... The new HTTPS window will open automatically.',
+        remoteActivating: 'Enabling remote access...',
+        remoteErrorTitle: 'Could not enable remote access',
+        remoteErrorKept: 'The current host is still running. Nothing was restarted.',
+        remoteErrorStart: 'The new instance did not become ready. Try again or follow the tutorial.',
+        remoteManualIntro: 'On this system, run the commands below to serve DSH Web through Tailscale:',
+        remoteManualStop: 'Stop the current DSH Web host first.',
+        remoteTutorial: 'Open the tutorial on GitHub',
+        remoteRetry: 'Check again',
+        remoteStatusFailed: 'Could not read the current state.',
+        remoteTutorialUrl: 'https://github.com/tiagobandeira/dsh-session-flows/blob/dev/docs/WEB-MOBILE.md',
       },
       pt: {
         panel: 'Fluxos',
@@ -864,6 +922,34 @@ window.__ModuleLoader__.load({
         pwaPairingNote: 'O QR abre a PWA. O primeiro acesso do celular continua usando o pareamento oficial do DSH.',
         pwaClose: 'Fechar',
         pwaWebOnly: 'Abrir a PWA só funciona na versão Web do DSH.',
+        remoteEnable: 'Ativar dispositivo remoto',
+        remoteTitle: 'Ativar dispositivo remoto',
+        remoteChecking: 'Verificando o Tailscale...',
+        remoteTailscaleMissing: 'O Tailscale não foi encontrado. Instale e conecte o Tailscale no PC e no celular primeiro.',
+        remoteTailscaleDisconnected: 'O Tailscale está instalado, mas não conectado. Conecte o PC e o celular primeiro.',
+        remoteTailscaleNoDns: 'O Tailscale está conectado, mas o MagicDNS não está disponível.',
+        remoteTailscaleUnavailable: 'Não foi possível verificar o Tailscale. Verifique a instalação e siga o tutorial.',
+        remoteTailscaleCancelled: 'A permissão do Tailscale foi cancelada.',
+        remoteTailscaleSetupFailed: 'Não foi possível configurar o Tailscale Serve. Verifique se o Tailscale está conectado e tente novamente.',
+        remoteAlreadyActive: 'O acesso remoto já está ativo neste host.',
+        remoteWarningTitle: 'Reiniciar o host Web?',
+        remoteWarning: 'Esta ação para o host DSH Web atual e inicia uma nova instância com Tailscale e HTTPS. A aba atual será desconectada e uma nova janela HTTPS será aberta automaticamente. Fluxos e sessões continuam no mesmo perfil.',
+        remoteSetupUac: 'O Windows pode pedir permissão para o Tailscale Serve.',
+        remoteConfirm: 'Reiniciar e abrir HTTPS',
+        remoteCancel: 'Cancelar',
+        remoteClose: 'Fechar',
+        remoteConfiguring: 'Configurando o Tailscale... Confirme o pedido de permissão do Windows se ele aparecer.',
+        remoteRestarting: 'Reiniciando o servidor DSH Web... A nova janela HTTPS abrirá automaticamente.',
+        remoteActivating: 'Ativando acesso remoto...',
+        remoteErrorTitle: 'Não foi possível ativar o acesso remoto',
+        remoteErrorKept: 'O host atual continua ativo. Nada foi reiniciado.',
+        remoteErrorStart: 'A nova instância não ficou pronta. Tente novamente ou siga o tutorial.',
+        remoteManualIntro: 'Neste sistema, execute os comandos abaixo para disponibilizar o DSH Web via Tailscale:',
+        remoteManualStop: 'Pare o host DSH Web atual antes de iniciar o novo.',
+        remoteTutorial: 'Abrir tutorial no GitHub',
+        remoteRetry: 'Verificar novamente',
+        remoteStatusFailed: 'Não foi possível consultar o estado atual.',
+        remoteTutorialUrl: 'https://github.com/tiagobandeira/dsh-session-flows/blob/dev/docs/WEB-MOBILE.pt.md',
       },
     }
 
@@ -3081,6 +3167,24 @@ window.__ModuleLoader__.load({
         strokeWidth: '1.5',
         strokeLinecap: 'round',
       }))
+    }
+
+    function RemoteIcon({ size = 14 }) {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: size,
+        height: size,
+        fill: 'none',
+        'aria-hidden': true,
+        focusable: 'false',
+      },
+      h('path', {
+        d: 'M4 9a12 12 0 0 1 16 0M7 13a8 8 0 0 1 10 0M10 17a3 3 0 0 1 4 0',
+        stroke: 'currentColor',
+        strokeWidth: '1.7',
+        strokeLinecap: 'round',
+      }),
+      h('circle', { cx: '12', cy: '20', r: '1.2', fill: 'currentColor' }))
     }
 
     function initials(name) {
@@ -6592,6 +6696,19 @@ window.__ModuleLoader__.load({
         font-size: 12px;
         line-height: 1.45;
       }
+      .sfp-remote-code {
+        margin: 8px 0;
+        padding: 10px;
+        border: 1px solid var(--dsw-alias-border-l1);
+        border-radius: 9px;
+        background: var(--dsw-alias-bg-layer-1);
+        color: var(--dsw-alias-label-primary);
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 11px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
     `
 
     async function copyPwaLink(value) {
@@ -6763,6 +6880,264 @@ window.__ModuleLoader__.load({
         h('p', { className: 'sfp-pwa-note' }, t('pwaPairingNote')))))
     }
 
+    const REMOTE_ACTIVE_PHASES = new Set([
+      'starting',
+      'checking-tailscale',
+      'configuring-tailscale',
+      'restarting',
+      'starting-host',
+      'rollback',
+    ])
+    const REMOTE_RESTART_PHASES = new Set(['restarting', 'starting-host', 'rollback', 'started'])
+
+    function remoteTailscaleMessage(t, tailscale) {
+      if (!tailscale || typeof tailscale !== 'object') return t('remoteTailscaleUnavailable')
+      if (!tailscale.installed) return t('remoteTailscaleMissing')
+      if (tailscale.reason === 'tailscale-cli-not-found') return t('remoteTailscaleUnavailable')
+      if (!tailscale.connected) return t('remoteTailscaleDisconnected')
+      if (tailscale.reason === 'magic-dns-unavailable') return t('remoteTailscaleNoDns')
+      return t('remoteTailscaleUnavailable')
+    }
+
+    function remoteActivationFailure(t, code) {
+      if (code === 'tailscale-setup-cancelled') {
+        return { message: t('remoteTailscaleCancelled'), kept: true, retry: true }
+      }
+      if (code === 'tailscale-setup-failed' || code === 'tailscale-helper-missing') {
+        return { message: t('remoteTailscaleSetupFailed'), kept: true, retry: true }
+      }
+      if (code === 'tailscale-not-installed' || code === 'tailscale-cli-not-found') {
+        return { message: t('remoteTailscaleMissing'), kept: true, retry: true }
+      }
+      if (code === 'tailscale-not-connected') {
+        return { message: t('remoteTailscaleDisconnected'), kept: true, retry: true }
+      }
+      if (code === 'magic-dns-unavailable') {
+        return { message: t('remoteTailscaleNoDns'), kept: true, retry: true }
+      }
+      if (typeof code === 'string' && code.startsWith('tailscale')) {
+        return { message: t('remoteTailscaleUnavailable'), kept: true, retry: true }
+      }
+      if (code === 'host-start-failed' || code === 'rollback-failed') {
+        return { message: t('remoteErrorStart'), kept: false, retry: false }
+      }
+      if (code === 'already-remote') {
+        return { message: t('remoteAlreadyActive'), kept: false, retry: false }
+      }
+      if (code === 'host-stop-failed' || code === 'activation-in-progress') {
+        return { message: t('remoteErrorKept'), kept: false, retry: true }
+      }
+      return { message: t('remoteErrorStart'), kept: false, retry: true }
+    }
+
+    function remoteProgressMessage(t, progress) {
+      if (progress === 'configuring-tailscale') return t('remoteConfiguring')
+      if (REMOTE_RESTART_PHASES.has(progress)) return t('remoteRestarting')
+      return t('remoteActivating')
+    }
+
+    function RemoteDialog({ t, onClose }) {
+      const [status, setStatus] = useState(null)
+      const [loading, setLoading] = useState(true)
+      const [loadError, setLoadError] = useState(false)
+      const [reload, setReload] = useState(0)
+      const [phase, setPhase] = useState('view')
+      const [progress, setProgress] = useState(null)
+      const [errorCode, setErrorCode] = useState(null)
+
+      useEffect(() => {
+        let alive = true
+        setLoading(true)
+        setLoadError(false)
+        fetchJson(REMOTE_STATUS_PATH)
+          .then((payload) => {
+            if (!alive) return
+            setStatus(payload)
+            setLoading(false)
+            const activePhase = payload?.activation?.phase
+            if (REMOTE_ACTIVE_PHASES.has(activePhase)) {
+              setProgress(activePhase)
+              setPhase(REMOTE_RESTART_PHASES.has(activePhase) ? 'restarting' : 'activating')
+            }
+          })
+          .catch(() => {
+            if (!alive) return
+            setLoadError(true)
+            setLoading(false)
+          })
+        return () => {
+          alive = false
+        }
+      }, [reload])
+
+      useEffect(() => {
+        const onKey = (event) => {
+          if (event.key === 'Escape') onClose()
+        }
+        document.addEventListener('keydown', onKey)
+        return () => document.removeEventListener('keydown', onKey)
+      }, [onClose])
+
+      useEffect(() => {
+        if (phase !== 'activating' && phase !== 'restarting') return undefined
+        let alive = true
+        const check = () => {
+          fetchJson(REMOTE_STATUS_PATH)
+            .then((payload) => {
+              if (!alive) return
+              const activation = payload?.activation
+              if (activation?.phase === 'error') {
+                setErrorCode(typeof activation.code === 'string' ? activation.code : 'remote-activation-failed')
+                setPhase('error')
+                return
+              }
+              if (typeof activation?.phase === 'string') {
+                setProgress(activation.phase)
+                if (REMOTE_RESTART_PHASES.has(activation.phase)) setPhase('restarting')
+              }
+            })
+            .catch(() => {
+              if (alive) setPhase('restarting')
+            })
+        }
+        check()
+        const timer = setInterval(check, 1000)
+        return () => {
+          alive = false
+          clearInterval(timer)
+        }
+      }, [phase])
+
+      function retry() {
+        setPhase('view')
+        setErrorCode(null)
+        setProgress(null)
+        setLoadError(false)
+        setLoading(true)
+        setReload(value => value + 1)
+      }
+
+      async function confirmRestart() {
+        setErrorCode(null)
+        setPhase('activating')
+        setProgress('starting')
+        try {
+          await fetchJson(REMOTE_ACTIVATE_PATH, {
+            method: 'POST',
+            headers: { 'X-Session-Flows-Action': 'activate-remote-device' },
+          })
+        } catch (error) {
+          setErrorCode(typeof error?.code === 'string' ? error.code : 'remote-activation-failed')
+          setPhase('error')
+        }
+      }
+
+      const tailscale = status !== null && status.tailscale !== null && typeof status.tailscale === 'object'
+        ? status.tailscale
+        : null
+      const tutorialLink = h('a', {
+        className: 'sfp-button',
+        href: t('remoteTutorialUrl'),
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      }, h(ExternalIcon, { size: 14 }), h('span', null, t('remoteTutorial')))
+      const closeButton = h('button', {
+        type: 'button',
+        className: 'sfp-button',
+        onClick: onClose,
+      }, t('remoteClose'))
+      const retryButton = h('button', {
+        type: 'button',
+        className: 'sfp-button',
+        onClick: retry,
+      }, t('remoteRetry'))
+
+      let content = null
+      if (loading) {
+        content = h('div', { className: 'sfp-pwa-actions', role: 'status' },
+          h('span', { className: 'sfp-spinner', 'aria-hidden': true }),
+          h('span', null, t('remoteChecking')))
+      } else if (loadError) {
+        content = h(React.Fragment, null,
+          h('p', { className: 'sfp-pwa-copy' }, t('remoteStatusFailed')),
+          h('div', { className: 'sfp-pwa-actions' }, retryButton, closeButton))
+      } else if (phase === 'activating' || phase === 'restarting') {
+        content = h(React.Fragment, null,
+          h('p', { className: 'sfp-pwa-copy' }, remoteProgressMessage(t, progress)),
+          h('div', { className: 'sfp-pwa-actions' },
+            h('span', { className: 'sfp-spinner', 'aria-hidden': true }),
+            h('span', null, t('remoteActivating'))))
+      } else if (phase === 'error') {
+        const failure = remoteActivationFailure(t, errorCode ?? 'remote-activation-failed')
+        content = h(React.Fragment, null,
+          h('p', { className: 'sfp-pwa-copy' }, failure.message),
+          failure.kept ? h('p', { className: 'sfp-pwa-note' }, t('remoteErrorKept')) : null,
+          h('div', { className: 'sfp-pwa-actions' },
+            tutorialLink,
+            failure.retry ? retryButton : null,
+            closeButton))
+      } else if (status === null) {
+        content = h('p', { className: 'sfp-pwa-copy' }, t('remoteTailscaleUnavailable'))
+      } else if (status.alreadyRemote) {
+        content = h(React.Fragment, null,
+          h('p', { className: 'sfp-pwa-copy' }, t('remoteAlreadyActive')),
+          h('div', { className: 'sfp-pwa-actions' }, closeButton))
+      } else if (!tailscale?.ready) {
+        content = h(React.Fragment, null,
+          h('p', { className: 'sfp-pwa-copy' }, remoteTailscaleMessage(t, tailscale)),
+          h('p', { className: 'sfp-pwa-note' }, t('remoteErrorKept')),
+          h('div', { className: 'sfp-pwa-actions' }, tutorialLink, retryButton, closeButton))
+      } else if (status.canAutoActivate !== true) {
+        content = h(React.Fragment, null,
+          h('p', { className: 'sfp-pwa-copy' }, t('remoteManualIntro')),
+          h('pre', { className: 'sfp-remote-code' }, status.manual?.tailscaleServe ?? ''),
+          h('pre', { className: 'sfp-remote-code' }, status.manual?.hostCommand ?? ''),
+          h('p', { className: 'sfp-pwa-note' }, t('remoteManualStop')),
+          h('div', { className: 'sfp-pwa-actions' }, tutorialLink, closeButton))
+      } else {
+        content = h(React.Fragment, null,
+          h('div', { className: 'sfp-pwa-warning' },
+            h('strong', null, t('remoteWarningTitle')),
+            h('p', { className: 'sfp-pwa-note' }, t('remoteWarning'))),
+          h('p', { className: 'sfp-pwa-note' }, t('remoteSetupUac')),
+          h('div', { className: 'sfp-pwa-actions' },
+            h('button', {
+              type: 'button',
+              className: 'sfp-button',
+              onClick: onClose,
+            }, t('remoteCancel')),
+            h('button', {
+              type: 'button',
+              className: 'sfp-button sfp-button-primary',
+              onClick: () => { void confirmRestart() },
+            }, t('remoteConfirm'))))
+      }
+
+      return h(React.Fragment, null,
+        h('style', null, PWA_DIALOG_CSS),
+        h('div', {
+          className: 'sfp-pwa-overlay',
+          onMouseDown: (event) => {
+            if (event.target === event.currentTarget) onClose()
+          },
+        },
+        h('div', {
+          className: 'sfp-pwa-dialog',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-labelledby': 'sfp-remote-title',
+        },
+        h('div', { className: 'sfp-pwa-head' },
+          h('h2', { id: 'sfp-remote-title' }, t('remoteTitle')),
+          h('button', {
+            type: 'button',
+            className: 'sfp-pwa-close',
+            onClick: onClose,
+            'aria-label': t('remoteClose'),
+          }, '×')),
+        content)))
+    }
+
     function SessionFlowsPanel({ t, useMediaQuery, useSessions, openSession }) {
       const sessionList = useSessions(state => state)
       const sessionTitles = useMemo(() => {
@@ -6801,6 +7176,7 @@ window.__ModuleLoader__.load({
       const [instructionStatus, setInstructionStatus] = useState({})
       const [notifications, setNotifications] = useState({ unread: [], pending: [], actions: [], loaded: false })
       const [pwaOpen, setPwaOpen] = useState(false)
+      const [remoteOpen, setRemoteOpen] = useState(false)
       const [pwaProfile, setPwaProfile] = useState(null)
       const [notificationTick, setNotificationTick] = useState(0)
       const [openedUnreadIds, setOpenedUnreadIds] = useState({})
@@ -6825,6 +7201,8 @@ window.__ModuleLoader__.load({
       const lastSessionOpenRef = useRef(null)
       const narrow = useMediaQuery('(max-width: 760px)')
       const pwaDesktop = pwaProfile === 'desktop'
+      const remoteUiAllowed = typeof window !== 'undefined'
+        && isLoopbackHostname(window.location.hostname)
       instructionDraftsRef.current = instructionDrafts
       const hasUnsavedInstructions = data !== null && data.flows.some((flow) => {
         const draft = instructionDrafts[flow.id]
@@ -7707,6 +8085,15 @@ window.__ModuleLoader__.load({
                   if (!pwaDesktop) setPwaOpen(true)
                 },
               }, h(PwaIcon, { size: 14 }), h('span', null, t('pwaOpen'))),
+              pwaDesktop || !remoteUiAllowed
+                ? null
+                : h('button', {
+                  type: 'button',
+                  className: 'sfp-button',
+                  'aria-haspopup': 'dialog',
+                  'aria-expanded': remoteOpen,
+                  onClick: () => setRemoteOpen(true),
+                }, h(RemoteIcon, { size: 14 }), h('span', null, t('remoteEnable'))),
               editor === null && data !== null && !data.missing
                 ? h('button', {
                   type: 'button',
@@ -7750,6 +8137,12 @@ window.__ModuleLoader__.load({
           ? h(PwaDialog, {
             t,
             onClose: () => setPwaOpen(false),
+          })
+          : null,
+        remoteOpen
+          ? h(RemoteDialog, {
+            t,
+            onClose: () => setRemoteOpen(false),
           })
           : null)
     }

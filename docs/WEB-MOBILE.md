@@ -27,8 +27,28 @@ version.
 Do not run `start-mobile` while you are already using DSH Web. It is not an
 enable-mobile switch for the current host: it starts a separate Web host. If a
 DeepSeek Harness process is already running, the helper refuses to start. Use
-**Abrir PWA** in the plugin instead. Only `restart-mobile` intentionally
-restarts the current Web host, and that interrupts its Web sessions.
+**Abrir PWA** for an already-public host, or **Enable remote device** to
+hand off a local-only host. Only `restart-mobile` intentionally restarts the
+current Web host, and that interrupts its Web sessions.
+
+### Enabling remote access from a local Web host
+
+If the DSH Web host was started on loopback only, open **Enable remote device**
+in the plugin. The action first checks Tailscale. If Tailscale is not
+installed, not connected, or MagicDNS is unavailable, the dialog reports it and
+links to this tutorial; the current host is not restarted.
+
+If Tailscale is ready, the dialog warns that the current host will be replaced.
+After confirmation, Windows runs the helper, configures Tailscale Serve (with
+UAC), stops the current host, and starts a new DSH Web host with
+`--public-url` and `--trusted-host`. DSH opens the new HTTPS window, and the old
+tab disconnects. The helper works for a host started from DSH Desktop or from
+npm/Node because it reuses the current launch command. On Linux/macOS the
+dialog shows the commands to run instead of executing them automatically.
+Installing the plugin itself still does not start or restart the host.
+The action is shown only when the panel is opened at the loopback address; it is
+intentionally hidden on a remotely accessed page, so the host is not restarted
+from a phone.
 
 ## Requirements
 
@@ -161,6 +181,8 @@ DSH installation's Web host command with the same flags and run
 | Port in use | Run `stop-mobile.cmd` first; the script reports the PID. |
 | “Close DeepSeek Harness completely” | Close the Desktop app and the tray icon. |
 | QR does not work | Open the Web UI on the PC, go to **Settings → Remote connection**, and generate/approve the pairing. |
+| “Enable remote device” says Tailscale is missing/not connected | Install and connect Tailscale on the PC and phone, confirm MagicDNS, and try again. The current host was not restarted. |
+| The local tab disconnects after activating the remote device | Expected: the action replaces the host with a new HTTPS instance. Use the new window that opens. |
 | PWA will not install | The PWA needs HTTPS; use Tailscale Serve, not `-NoHttps`/`-AllowLan`. |
 | Installed app opens the root/Forbidden | Install from `/session-flows-app/`; the DSH Web root is a different PWA. Confirm the 3098 edge proxy on 443. |
 | Android app still shows 403 on 443 | DSH rejects navigation with `Sec-Fetch-Site: cross-site`; `start-mobile` must use the 3098 edge proxy on 443 and the Host must reload the plugin. |
