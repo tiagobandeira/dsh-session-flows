@@ -103,6 +103,49 @@ export function MoreFlowSheet({ flow, onOpen, onEdit, onInstructions, onDelete, 
   )
 }
 
+interface FlowEditorMoreSheetProps {
+  name: string
+  canDelete: boolean
+  saving: boolean
+  error: string | null
+  onSaveModel: () => void
+  onDelete: () => void
+  onClose: () => void
+}
+
+export function FlowEditorMoreSheet({
+  name,
+  canDelete,
+  saving,
+  error,
+  onSaveModel,
+  onDelete,
+  onClose,
+}: FlowEditorMoreSheetProps) {
+  return (
+    <SheetFrame title="Ações do fluxo" onClose={onClose}>
+      <div className="mgmt-sheet-head">
+        <h2 className="mgmt-sheet-title">{name}</h2>
+        <span className="mgmt-hint">O modelo é salvo sem as sessões.</span>
+      </div>
+      <div className="mgmt-sheet-actions">
+        <button type="button" className="mgmt-sheet-action" onClick={onSaveModel} disabled={saving}>
+          {saving ? 'Salvando…' : 'Salvar como modelo'}
+        </button>
+        {canDelete ? (
+          <button type="button" className="mgmt-sheet-action mgmt-danger-text" onClick={onDelete} disabled={saving}>
+            Excluir fluxo
+          </button>
+        ) : null}
+      </div>
+      {error !== null ? <div className="mgmt-notice mgmt-notice-error" role="alert">{error}</div> : null}
+      <button type="button" className="mgmt-btn mgmt-btn-outline mgmt-btn-full" onClick={onClose} disabled={saving}>
+        Fechar
+      </button>
+    </SheetFrame>
+  )
+}
+
 interface ReuseContactSheetProps {
   candidates: Array<{ key: string; flowName: string; contact: ContactDraft }>
   onPick: (candidate: { key: string; flowName: string; contact: ContactDraft }) => void

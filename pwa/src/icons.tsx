@@ -37,6 +37,15 @@ export function ApprovalsIcon({ size = 22 }: IconProps) {
   )
 }
 
+export function CompassIcon({ size = 22 }: IconProps) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5l-2 5.5-5.5 2 2-5.5z" />
+    </svg>
+  )
+}
+
 export function ChevronDownIcon({ size = 12 }: IconProps) {
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor">

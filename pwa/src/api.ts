@@ -13,6 +13,14 @@ import type {
   PairingStatus,
   PairingTicket,
 } from './types'
+import type {
+  ExploreJob,
+  ExploreModel,
+  ExploreModelInput,
+  ExploreModelsPayload,
+  ExploreStartResponse,
+  ExploreSuggestionsPayload,
+} from './explore/types'
 
 const API = '/api/session-flows'
 
@@ -178,6 +186,64 @@ export async function createDshSession(
   })
   if (typeof payload?.sessionId !== 'string' || payload.sessionId === '') throw new ApiError('response')
   return payload
+}
+
+export function fetchExploreModels(): Promise<ExploreModelsPayload> {
+  return request<ExploreModelsPayload>(`${API}/models`)
+}
+
+export async function saveExploreModel(input: ExploreModelInput): Promise<ExploreModel> {
+  const payload = await request<{ model?: ExploreModel }>(`${API}/models`, {
+    method: 'POST',
+    headers: { 'X-Session-Flows-Action': 'save-model' },
+    body: JSON.stringify(input),
+  })
+  if (
+    payload?.model === null
+    || typeof payload?.model !== 'object'
+    || typeof payload.model.id !== 'string'
+    || typeof payload.model.name !== 'string'
+    || !Array.isArray(payload.model.agents)
+  ) {
+    throw new ApiError('response')
+  }
+  return payload.model
+}
+
+export function fetchExploreSuggestions(): Promise<ExploreSuggestionsPayload> {
+  return request<ExploreSuggestionsPayload>(`${API}/explore`)
+}
+
+export async function startExplore(): Promise<ExploreStartResponse> {
+  const payload = await request<ExploreStartResponse>(`${API}/explore`, {
+    method: 'POST',
+    headers: { 'X-Session-Flows-Action': 'explore' },
+  })
+  if (typeof payload?.jobId !== 'string' || payload.jobId === '') throw new ApiError('response')
+  return payload
+}
+
+export function fetchExploreJob(jobId: string): Promise<ExploreJob> {
+  const query = new URLSearchParams({ jobId })
+  return request<ExploreJob>(`${API}/explore/job?${query.toString()}`)
+}
+
+export async function cancelExplore(jobId: string): Promise<void> {
+  const payload = await request<{ cancelled?: boolean }>(`${API}/explore/cancel`, {
+    method: 'POST',
+    headers: { 'X-Session-Flows-Action': 'cancel-explore' },
+    body: JSON.stringify({ jobId }),
+  })
+  if (typeof payload?.cancelled !== 'boolean') throw new ApiError('response')
+}
+
+export async function discardExploreSuggestion(suggestionId: string): Promise<void> {
+  const payload = await request<{ discarded?: boolean }>(`${API}/explore/discard`, {
+    method: 'POST',
+    headers: { 'X-Session-Flows-Action': 'discard-suggestion' },
+    body: JSON.stringify({ suggestionId }),
+  })
+  if (payload?.discarded !== true) throw new ApiError('response')
 }
 
 export function fetchNotifications(): Promise<NotificationsPayload> {

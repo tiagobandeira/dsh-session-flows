@@ -6,14 +6,17 @@ import {
   fetchCatalog,
   fetchFlows,
   isAuthError,
+  saveExploreModel,
   saveFlowDefinition,
 } from '../api'
+import { modelInputFromFlowDraft, modelSaveErrorText } from '../explore/helpers'
 import type { Catalog, Flow, FlowFileError, GeneratedFlow } from '../types'
 import { AiCreate } from './AiCreate'
 import { ContactEditor } from './ContactEditor'
 import {
   DeleteFlowSheet,
   DiscardSheet,
+  FlowEditorMoreSheet,
   ManagementGate,
   MoreFlowSheet,
   ReuseContactSheet,
@@ -44,6 +47,7 @@ export type FlowManagementStart =
   | { kind: 'edit'; flowId: string }
   | { kind: 'instructions'; flowId: string }
   | { kind: 'new-contact'; flowId: string }
+  | { kind: 'base'; flow: GeneratedFlow; notice?: string }
 
 type Screen =
   | { kind: 'list' }
@@ -105,6 +109,9 @@ export function FlowManagement({
   const [moreTarget, setMoreTarget] = useState<Flow | null>(null)
   const [reuseOpen, setReuseOpen] = useState(false)
   const [discardConfirm, setDiscardConfirm] = useState(false)
+  const [editorMoreOpen, setEditorMoreOpen] = useState(false)
+  const [savingModel, setSavingModel] = useState(false)
+  const [modelError, setModelError] = useState<string | null>(null)
   const initialAppliedRef = useRef(false)
 
   const catalogLookup = useMemo<CatalogLookup>(() => buildCatalogLookup(catalog), [catalog])
@@ -202,6 +209,17 @@ export function FlowManagement({
       startNew()
       return
     }
+    if (start.kind === 'base') {
+      const next = draftFromGeneratedFlow(start.flow)
+      setDraft(next)
+      setEditingFlowId(null)
+      setBaselineSignature(draftSignature(emptyDraft()))
+      resetEditor()
+      setShowErrors(false)
+      setEditorNotice(start.notice ?? 'Fluxo criado a partir de um modelo. Revise e salve.')
+      setScreen({ kind: 'edit' })
+      return
+    }
     const flow = flows.find(item => item.id === start.flowId)
     if (flow === undefined) {
       setNotice('O fluxo não está mais disponível.')
@@ -233,6 +251,7 @@ export function FlowManagement({
     setEditingFlowId(null)
     setBaselineSignature(draftSignature(next))
     resetEditor()
+    setEditorMoreOpen(false)
     setScreen({ kind: 'edit' })
   }
 
@@ -242,6 +261,7 @@ export function FlowManagement({
     setEditingFlowId(flow.id)
     setBaselineSignature(draftSignature(next))
     resetEditor()
+    setEditorMoreOpen(false)
     setScreen({ kind: 'edit' })
   }
 
@@ -279,7 +299,29 @@ export function FlowManagement({
     setEditingFlowId(null)
     setBaselineSignature(draftSignature(emptyDraft()))
     resetEditor()
+    setEditorMoreOpen(false)
+    setModelError(null)
     setScreen({ kind: 'list' })
+  }
+
+  async function saveAsModel() {
+    if (savingModel) return
+    setSavingModel(true)
+    setModelError(null)
+    try {
+      await saveExploreModel(modelInputFromFlowDraft(draft))
+      setEditorMoreOpen(false)
+      setEditorNotice('Modelo salvo em Explorar → Meus modelos.')
+    } catch (caught) {
+      if (isAuthError(caught)) {
+        setEditorMoreOpen(false)
+        setBlocked('auth')
+        return
+      }
+      setModelError(modelSaveErrorText(caught))
+    } finally {
+      setSavingModel(false)
+    }
   }
 
   function updateContact(key: string, patch: Partial<ContactDraft>) {
@@ -481,6 +523,7 @@ export function FlowManagement({
       setBaselineSignature(draftSignature(emptyDraft()))
     }
     resetEditor()
+    setEditorMoreOpen(false)
     setShowErrors(false)
     setEditorNotice('Fluxo sugerido pela IA aplicado. Revise e salve.')
     setScreen({ kind: 'edit' })
@@ -590,11 +633,8 @@ export function FlowManagement({
         onDiscard={handleEditorBack}
         onCatalogRetry={() => { void loadCatalog() }}
         onMore={() => {
-          const flow = editingFlowId === null ? undefined : flows.find(item => item.id === editingFlowId)
-          if (flow !== undefined) {
-            setDeleteError(null)
-            setDeleteTarget(flow)
-          }
+          setModelError(null)
+          setEditorMoreOpen(true)
         }}
       />
     )
@@ -736,6 +776,28 @@ export function FlowManagement({
           onInstructions={() => { setMoreTarget(null); openServerInstructions(moreTarget) }}
           onDelete={() => { setMoreTarget(null); setDeleteTarget(moreTarget); setDeleteError(null) }}
           onClose={() => setMoreTarget(null)}
+        />
+      ) : null}
+      {editorMoreOpen ? (
+        <FlowEditorMoreSheet
+          name={draft.name.trim() || 'Fluxo sem nome'}
+          canDelete={editingFlowId !== null}
+          saving={savingModel}
+          error={modelError}
+          onSaveModel={() => { void saveAsModel() }}
+          onDelete={() => {
+            setEditorMoreOpen(false)
+            const flow = editingFlowId === null ? undefined : flows.find(item => item.id === editingFlowId)
+            if (flow !== undefined) {
+              setDeleteError(null)
+              setDeleteTarget(flow)
+            }
+          }}
+          onClose={() => {
+            if (savingModel) return
+            setEditorMoreOpen(false)
+            setModelError(null)
+          }}
         />
       ) : null}
       {reuseOpen ? (

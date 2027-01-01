@@ -21,14 +21,22 @@ screens.
 - **Gerenciamento** — new/edit flow, contacts and DSH sessions, session picker,
   new DSH session, create with AI and workspace selection, flow instructions,
   conflict resolution, delete, validation and the main loading/error states.
+- **Explorar** — a new bottom tab with four curated default workflows, **Meus
+  modelos** (flow templates saved without their sessions), and **Gerados**
+  (on-demand flow suggestions from recent sessions). Includes model details,
+  choosing conversations to apply a model, the “Meus modelos” editor, AI
+  analysis progress, generated suggestion review and the corresponding error
+  states.
 - Flows drawer, pairing screen and settings sheet.
 
 The PWA is a companion. It reads flows, conversations, activity and approvals;
 it sends chat messages (queued), cancels its own queued messages, decides plugin
 actions and marks sessions read. It also creates, edits and deletes flows,
 generates flows with AI, creates real DSH sessions and edits the flow
-instructions. Native DSH tool approvals still stay in DSH Web; the PWA links
-there. The five original design screens are styled from the mock tokens
+instructions. The Explorar tab adds curated workflow models and an on-demand
+analysis that suggests a flow from the user's recent DSH sessions. Native DSH
+tool approvals still stay in DSH Web; the PWA links there. The five original
+design screens are styled from the mock tokens
 (`#161618`, `#f6f6f4`, `#232325`, `#38383c`, `#7aa7ff`, `#22c55e`, `#f5a524`).
 
 ## Build
@@ -51,7 +59,8 @@ The plugin's `servePwa` serves `dist/` with the PWA CSP. Its content-type map
 also includes `.woff2`. The flow-management release adds Host support for
 deleting a flow and for returning session titles in the catalog; after changing
 the Host code, restart the mobile host with `restart-mobile.cmd` at the
-workspace root.
+workspace root. The Explorar release adds Host endpoints for models and for
+the on-demand session analysis; these also require a Host restart.
 
 ## Test on the phone
 
@@ -81,7 +90,17 @@ workspace root.
    contacts and sessions, create real DSH sessions, fill the flow with AI and
    edit the flow instructions. The list also shows invalid files and their
    reasons; those are fixed in DSH Web.
-8. Close and reopen it to confirm that the installed app keeps its session.
+8. Open **Explorar** to see the default models, use one as a base, and choose
+   the DSH conversations for each contact. From a flow editor, the **⋯** menu
+   can save that flow as a model without its sessions; it appears in **Meus
+   modelos** and can be edited there.
+9. In **Explorar**, the **Meus modelos** section shows the models you saved.
+   The **Meus modelos** editor lets you add a story, expected result, shared
+   instructions, contacts, session hints and stages.
+10. Use **Gerados → “Me sugira um fluxo”** to analyze recent sessions and get a
+    suggested flow. The run shows its stages and can be cancelled; nothing is
+    saved as a flow without your review.
+11. Close and reopen it to confirm that the installed app keeps its session.
 
 The browser and installed PWA can use different cookie stores. If Chrome is
 already signed in but the installed app shows **Forbidden**, use the in-app
@@ -130,7 +149,8 @@ in-app Remote connection flow.
   sessions and runtime status), `/notifications`, `/activity`,
   `/conversation`, `/prompt`, `/queue`, `/actions/decide`,
   `/notifications/read`, `/catalog`, `/flows`, `/flows/delete`,
-  `/instructions`, `/sessions`, `/generate`, and the SSE stream
+  `/instructions`, `/sessions`, `/generate`, `/models`, `/explore`,
+  `/explore/job`, `/explore/cancel`, `/explore/discard`, and the SSE stream
   `/api/session-flows/events`.
 - Flow management uses the same authenticated plugin endpoints as the DSH Web
   panel. Creating, editing, deleting, AI generation, session creation and
@@ -141,6 +161,21 @@ in-app Remote connection flow.
   the user choose between using it or overwriting with their own version. A
   flow delete removes only the flow file, not DSH sessions, conversations or
   other flows.
+- Default models are curated workflow definitions served by the Host. A model
+  never contains sessions; “Usar como base” creates a new flow and asks the user
+  to choose or create a real DSH session for each contact. A model can be saved
+  from an open flow without its sessions and edited in the Explorar tab.
+- The **Me sugira um fluxo** action starts an on-demand Host job. The Host reads
+  recent sessions in registered workspaces (metadata, titles and recent user
+  prompts), asks the configured DSH model to identify a recurring theme and
+  propose a flow, and reports the job's stages to the PWA. The job can be
+  cancelled and times out after three minutes. Suggestions are stored
+  separately from flows; the user reviews or discards them. The analysis does
+  not create, edit or resume sessions.
+- The **Gerados** list is durable in the profile's `.state` directory. A
+  suggestion is never auto-saved as a flow; “Revisar fluxo” opens it as an
+  unsaved flow draft, and “Usar como base” lets the user choose conversations
+  first.
 - Status and group states follow the DSH Web plugin rules: pending tool
   approvals, pending action requests, running sessions, unanswered agent
   requests, and stale status. Settings and messaging remain read/write within
@@ -175,12 +210,14 @@ in-app Remote connection flow.
 ## Layout
 
 - `src/` — React/TypeScript application (screens, API client, pairing, styles).
+- `src/explore/` — Explorar, default/user model details, the model apply and
+  editor flows, AI analysis, generated suggestion detail and their states.
 - `src/management/` — flow list, editors, contacts, sessions, AI, instructions
   and management dialogs.
 - `public/` — manifest, service worker, icons and Inter font copied into the
   build.
 - `dist/` — built shell served by the plugin (committed).
-- `design/` — the five original phone prototypes, the management prototype and
-  the readable extracted screen markup; reference only, not served and not
-  packaged.
+- `design/` — the five original phone prototypes, the management and Explorar
+  prototypes, their briefs and the readable extracted screen markup; reference
+  only, not served and not packaged.
 - `index.html`, `vite.config.ts`, `tsconfig.json`, `package.json` — Vite setup.

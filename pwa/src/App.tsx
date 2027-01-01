@@ -26,6 +26,7 @@ import { ConversationsScreen } from './components/ConversationsScreen'
 import { FlowDrawer } from './components/FlowDrawer'
 import { GroupScreen } from './components/GroupScreen'
 import { SettingsSheet } from './components/Sheets'
+import { ExploreScreen } from './explore/ExploreScreen'
 import { FlowManagement } from './management/FlowManagement'
 import type { FlowManagementStart } from './management/FlowManagement'
 import type {
@@ -100,6 +101,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [sheet, setSheet] = useState<SheetState>(null)
   const [management, setManagement] = useState<FlowManagementStart | null>(null)
+  const [exploreNested, setExploreNested] = useState(false)
   const [activeAgentName, setActiveAgentName] = useState<string | null>(null)
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
   const [conversationData, setConversationData] = useState<ConversationPayload | null>(null)
@@ -156,6 +158,7 @@ export default function App() {
     setDrawerOpen(false)
     setSheet(null)
     setManagement(null)
+    setExploreNested(false)
   }
 
   function openManagement(start: FlowManagementStart) {
@@ -630,7 +633,16 @@ export default function App() {
               onFlow={() => setDrawerOpen(true)}
             />
           ) : null}
-          <BottomNav tab={tab} approvalCount={approvalCount} onChange={setTab} />
+          {tab === 'explore' ? (
+            <ExploreScreen
+              onOpenBase={(flow, notice) => openManagement({ kind: 'base', flow, notice })}
+              onAuthExpired={handleAuthFailure}
+              onNestedChange={setExploreNested}
+            />
+          ) : null}
+          {!exploreNested ? (
+            <BottomNav tab={tab} approvalCount={approvalCount} onChange={setTab} />
+          ) : null}
 
           {drawerOpen ? (
             <FlowDrawer

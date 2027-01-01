@@ -1,4 +1,4 @@
-export type Tab = 'conversations' | 'group' | 'approvals'
+export type Tab = 'conversations' | 'group' | 'explore' | 'approvals'
 export type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated' | 'offline'
 export type Tone = 'green' | 'amber' | 'blue' | 'muted'
 export type SessionRuntimeStatus = 'running' | 'idle' | null

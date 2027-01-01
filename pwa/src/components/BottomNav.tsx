@@ -1,4 +1,4 @@
-import { ApprovalsIcon, ChatIcon, GroupIcon } from '../icons'
+import { ApprovalsIcon, ChatIcon, CompassIcon, GroupIcon } from '../icons'
 import type { Tab } from '../types'
 
 interface BottomNavProps {
@@ -27,6 +27,15 @@ export function BottomNav({ tab, approvalCount, onChange }: BottomNavProps) {
       >
         <GroupIcon />
         <span>Grupo</span>
+      </button>
+      <button
+        type="button"
+        className={`nav-item${tab === 'explore' ? ' is-active' : ''}`}
+        aria-current={tab === 'explore' ? 'page' : undefined}
+        onClick={() => onChange('explore')}
+      >
+        <CompassIcon />
+        <span>Explorar</span>
       </button>
       <button
         type="button"

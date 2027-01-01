@@ -1,6 +1,7 @@
 /** Host half of the session-flow panel: reads workflow definitions and their Session metadata. */
 
 import { readFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -9,6 +10,8 @@ import { collectFlowMemberships } from './lib/bindings.js'
 import { createActiveFlowStore } from './lib/active-flow.js'
 import { createFlowSession, listFlowCatalog } from './lib/flow-admin.js'
 import { generateFlowProposal } from './lib/ai-flow.js'
+import { createModelStore } from './lib/models.js'
+import { createExploreStore, generateExploreSuggestion } from './lib/explore.js'
 import {
   isManagedFlowMessage,
   MAX_MESSAGE_LENGTH,
@@ -52,6 +55,11 @@ const FLOWS_PATH = `${ROUTE}/flows`
 const DELETE_FLOW_PATH = `${ROUTE}/flows/delete`
 const SESSIONS_PATH = `${ROUTE}/sessions`
 const GENERATE_PATH = `${ROUTE}/generate`
+const MODELS_PATH = `${ROUTE}/models`
+const EXPLORE_PATH = `${ROUTE}/explore`
+const EXPLORE_JOB_PATH = `${ROUTE}/explore/job`
+const EXPLORE_CANCEL_PATH = `${ROUTE}/explore/cancel`
+const EXPLORE_DISCARD_PATH = `${ROUTE}/explore/discard`
 const ACTIONS_DECIDE_PATH = `${ROUTE}/actions/decide`
 const CATALOG_PATH = `${ROUTE}/catalog`
 const ACTIVITY_PATH = `${ROUTE}/activity`
@@ -67,6 +75,10 @@ const SAVE_FLOW_ACTION = 'save-flow'
 const DELETE_FLOW_ACTION = 'delete-flow'
 const CREATE_SESSION_ACTION = 'create-session'
 const GENERATE_ACTION = 'generate-flow'
+const SAVE_MODEL_ACTION = 'save-model'
+const EXPLORE_ACTION = 'explore'
+const CANCEL_EXPLORE_ACTION = 'cancel-explore'
+const DISCARD_SUGGESTION_ACTION = 'discard-suggestion'
 const DECIDE_ACTION = 'decide-action'
 const CHAT_ACTION = 'send-chat-message'
 const CANCEL_ACTION = 'cancel-queued-message'
@@ -79,6 +91,8 @@ const MAX_NOTIFICATIONS_BODY_BYTES = 16 * 1024
 const MAX_FLOW_BODY_BYTES = 1024 * 1024
 const MAX_SESSION_BODY_BYTES = 16 * 1024
 const MAX_GENERATE_BODY_BYTES = 2 * 1024 * 1024
+const MAX_MODEL_BODY_BYTES = 512 * 1024
+const MAX_EXPLORE_BODY_BYTES = 16 * 1024
 const MAX_ACTION_BODY_BYTES = 8 * 1024
 const POST_PATHS = new Set([
   INSTRUCTIONS_PATH,
@@ -86,6 +100,10 @@ const POST_PATHS = new Set([
   DELETE_FLOW_PATH,
   SESSIONS_PATH,
   GENERATE_PATH,
+  MODELS_PATH,
+  EXPLORE_PATH,
+  EXPLORE_CANCEL_PATH,
+  EXPLORE_DISCARD_PATH,
   ACTIONS_DECIDE_PATH,
   PROMPT_PATH,
   QUEUE_PATH,
@@ -111,6 +129,9 @@ export function apply(ctx, config) {
   const statusRefreshing = new Set()
   const statusRefreshTimers = new Map()
   const activeFlow = createActiveFlowStore()
+  const modelStore = createModelStore({ flowsDirectory, ctx })
+  const exploreStore = createExploreStore({ flowsDirectory, ctx })
+  const exploreJobs = new Map()
 
   const promptManager = createFlowPromptManager({ ctx, flowsDirectory, activeFlow })
   const notifications = createFlowNotificationStore({
@@ -361,6 +382,22 @@ export function apply(ctx, config) {
         await handleGenerateFlow(req, res)
         return
       }
+      if (url.pathname === MODELS_PATH && req.method === 'POST') {
+        await handleSaveModel(req, res)
+        return
+      }
+      if (url.pathname === EXPLORE_PATH && req.method === 'POST') {
+        await handleStartExplore(req, res)
+        return
+      }
+      if (url.pathname === EXPLORE_CANCEL_PATH && req.method === 'POST') {
+        await handleCancelExplore(req, res)
+        return
+      }
+      if (url.pathname === EXPLORE_DISCARD_PATH && req.method === 'POST') {
+        await handleDiscardSuggestion(req, res)
+        return
+      }
       if (url.pathname === ACTIONS_DECIDE_PATH && req.method === 'POST') {
         await handleDecideAction(req, res)
         return
@@ -449,6 +486,46 @@ export function apply(ctx, config) {
           ctx.logger?.error?.(`session-flows: could not list the flow catalog: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
           sendJson(res, 200, { catalog: null, catalogError: true })
         }
+        return
+      }
+
+      if (url.pathname === MODELS_PATH) {
+        try {
+          await directoryReady
+          const payload = await modelStore.list()
+          sendJson(res, 200, payload)
+        } catch (error) {
+          ctx.logger?.error?.(`session-flows: could not list the models: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+          sendJson(res, 500, { error: 'models-list-failed' })
+        }
+        return
+      }
+
+      if (url.pathname === EXPLORE_PATH) {
+        try {
+          await directoryReady
+          sendJson(res, 200, { suggestions: await exploreStore.list() })
+        } catch (error) {
+          ctx.logger?.error?.(`session-flows: could not list the exploration suggestions: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+          sendJson(res, 500, { error: 'explore-list-failed' })
+        }
+        return
+      }
+
+      if (url.pathname === EXPLORE_JOB_PATH) {
+        const jobId = url.searchParams.get('jobId') ?? ''
+        const job = exploreJobs.get(jobId)
+        if (job === undefined) {
+          sendJson(res, 404, { error: 'explore-job-not-found' })
+          return
+        }
+        sendJson(res, 200, {
+          jobId: job.id,
+          status: job.status,
+          stage: job.stage,
+          suggestionId: job.suggestionId,
+          error: job.error,
+        })
         return
       }
 
@@ -621,6 +698,130 @@ export function apply(ctx, config) {
       }
       sendJson(res, status, { error: typeof error?.code === 'string' ? error.code : 'ai-generation-failed' })
     }
+  }
+
+  async function handleSaveModel(req, res) {
+    if (!requireAction(req, res, SAVE_MODEL_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_MODEL_BODY_BYTES)
+      const saved = await modelStore.save(payload)
+      broadcast({ type: 'models' })
+      sendJson(res, 200, { model: saved })
+    } catch (error) {
+      const status = Number.isInteger(error?.status) ? error.status : 400
+      if (status >= 500) {
+        ctx.logger?.error?.(`session-flows: could not save the model: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+      }
+      sendJson(res, status, { error: typeof error?.code === 'string' ? error.code : 'model-save-failed' })
+    }
+  }
+
+  async function handleStartExplore(req, res) {
+    if (!requireAction(req, res, EXPLORE_ACTION)) return
+    try {
+      await directoryReady
+      const job = startExploreJob()
+      sendJson(res, 200, { jobId: job.id, status: job.status, stage: job.stage })
+    } catch (error) {
+      ctx.logger?.error?.(`session-flows: could not start the exploration: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+      sendJson(res, 500, { error: 'explore-start-failed' })
+    }
+  }
+
+  async function handleCancelExplore(req, res) {
+    if (!requireAction(req, res, CANCEL_EXPLORE_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_EXPLORE_BODY_BYTES)
+      const jobId = typeof payload.jobId === 'string' ? payload.jobId.trim() : ''
+      const job = exploreJobs.get(jobId)
+      if (job === undefined) {
+        sendJson(res, 404, { error: 'explore-job-not-found' })
+        return
+      }
+      if (job.status === 'running') {
+        job.status = 'cancelled'
+        job.finishedAt = Date.now()
+        job.controller.abort()
+        sendJson(res, 200, { cancelled: true, jobId, status: job.status })
+      } else {
+        sendJson(res, 200, { cancelled: false, jobId, status: job.status })
+      }
+    } catch (error) {
+      sendJson(res, Number.isInteger(error?.status) ? error.status : 400, {
+        error: typeof error?.code === 'string' ? error.code : 'explore-cancel-failed',
+      })
+    }
+  }
+
+  async function handleDiscardSuggestion(req, res) {
+    if (!requireAction(req, res, DISCARD_SUGGESTION_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_EXPLORE_BODY_BYTES)
+      const discarded = await exploreStore.discard(payload.suggestionId)
+      broadcast({ type: 'explore' })
+      sendJson(res, 200, discarded)
+    } catch (error) {
+      sendJson(res, Number.isInteger(error?.status) ? error.status : 400, {
+        error: typeof error?.code === 'string' ? error.code : 'suggestion-discard-failed',
+      })
+    }
+  }
+
+  function startExploreJob() {
+    const jobId = `explore-${randomUUID()}`
+    const controller = new AbortController()
+    const timeoutSignal = AbortSignal.timeout(180_000)
+    const job = {
+      id: jobId,
+      status: 'running',
+      stage: 'reading',
+      createdAt: Date.now(),
+      finishedAt: null,
+      suggestionId: null,
+      error: null,
+      controller,
+    }
+    exploreJobs.set(jobId, job)
+    const signal = AbortSignal.any([controller.signal, timeoutSignal])
+    void (async () => {
+      try {
+        const suggestion = await generateExploreSuggestion(ctx, {
+          signal,
+          onStage: (stage) => {
+            if (job.status === 'running') job.stage = stage
+          },
+        })
+        if (job.status !== 'running') return
+        const saved = await exploreStore.add(suggestion)
+        job.suggestionId = saved.id
+        job.status = 'done'
+        job.finishedAt = Date.now()
+        broadcast({ type: 'explore' })
+      } catch (error) {
+        if (job.status !== 'running') return
+        if (controller.signal.aborted) {
+          job.status = 'cancelled'
+          job.error = null
+        } else if (timeoutSignal.aborted) {
+          job.status = 'error'
+          job.error = 'explore-timeout'
+        } else {
+          const code = typeof error?.code === 'string' ? error.code : 'ai-generation-failed'
+          job.status = 'error'
+          job.error = code
+          if (code === 'ai-unavailable' || code === 'ai-generation-failed' || code === 'explore-scan-failed' || code === 'explore-store-failed') {
+            ctx.logger?.error?.(`session-flows: exploration failed (${code}): ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+          }
+        }
+        job.finishedAt = Date.now()
+      } finally {
+        const cleanup = setTimeout(() => {
+          exploreJobs.delete(jobId)
+        }, 10 * 60_000)
+        cleanup.unref?.()
+      }
+    })()
+    return job
   }
 
   async function handleDecideAction(req, res) {

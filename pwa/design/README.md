@@ -27,6 +27,19 @@ The management prototype is the visual reference for the flow-management
 implementation in [`../src/management/`](../src/management/). It is reference
 only and is not served by the app.
 
+## Explorar prototype
+
+- `explore-prototype/screens/` — the Explorar tab, model details, choosing
+  conversations, Meus modelos, Gerados, analysis in progress, a generated
+  suggestion and the general error states.
+- `explore-prototype/prototype.html` — the same board exported as one page.
+- `explore-brief.md` — the product/visual brief for the Explorar page and its
+  models.
+
+The Explorar prototype is the visual reference for
+[`../src/explore/`](../src/explore/). It is reference only and is not served by
+the app.
+
 `screens/` holds the readable extracted markup for each screen:
 `*.body.html` is the screen markup without the bundler, and
 `*.template.html` is the rendered template with its inline styles. These are
