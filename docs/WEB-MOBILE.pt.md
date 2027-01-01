@@ -24,6 +24,11 @@ devem operar as mesmas sessões ao mesmo tempo. Instalar o plugin nunca exige
 esse helper.
 No DSH Desktop, **Abrir PWA** fica desabilitado e informa que só funciona na
 versão Web.
+Não rode `start-mobile` enquanto você já estiver usando o DSH Web. Ele não é um
+botão de ativar mobile no host atual: ele sobe um host Web separado. Se já
+existe um processo do DeepSeek Harness rodando, o helper se recusa a iniciar.
+Use **Abrir PWA** no plugin. Apenas o `restart-mobile` reinicia intencionalmente
+o host Web atual, e isso interrompe as sessões Web dele.
 
 ## O que você precisa
 

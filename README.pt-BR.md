@@ -113,6 +113,10 @@ DSH Web que já esteja público. O guia explica o que cada um faz, os comandos
 manuais para outros sistemas e como usar a conta DeepSeek e o pareamento do DSH
 com segurança:
 **[docs/WEB-MOBILE.pt.md](docs/WEB-MOBILE.pt.md)**.
+Se você já está usando o DSH Web, não rode `start-mobile`; o trabalho dele é
+subir um host Web separado no cenário “Desktop primeiro”. Use **Abrir PWA** no
+plugin. O `restart-mobile` reinicia esse host de propósito e interrompe as
+sessões Web atuais.
 
 ## Segurança
 

@@ -97,7 +97,7 @@ if ($ownerDshHome) {
 }
 
 if (Get-Process -Name 'DeepSeek Harness' -ErrorAction SilentlyContinue) {
-  throw 'Close DeepSeek Harness completely, including its tray icon, before starting the Web host. The Desktop and Web hosts must not operate the same Sessions at the same time.'
+  throw 'A DeepSeek Harness Web or Desktop host is already running. If you are already using DSH Web, do not run this helper: install the plugin there and use its Abrir PWA button. The helper starts a separate Web host for the Desktop-first setup; it is not an enable-mobile switch. To restart the current Web host (which interrupts its sessions), run restart-mobile.cmd.'
 }
 $listener = $null
 try {

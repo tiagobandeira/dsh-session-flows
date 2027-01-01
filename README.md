@@ -110,6 +110,10 @@ that is already public. The guide explains what each script does, the manual
 commands for other systems, and how to use the DeepSeek account and DSH pairing
 safely:
 **[docs/WEB-MOBILE.md](docs/WEB-MOBILE.md)**.
+If you are already using DSH Web, do not run `start-mobile`; its job is to start
+a separate Web host for the Desktop-first setup. Use **Abrir PWA** in the
+plugin. `restart-mobile` intentionally restarts that host and interrupts its
+current Web sessions.
 
 ## Security
 

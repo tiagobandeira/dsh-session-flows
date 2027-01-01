@@ -24,6 +24,11 @@ Web must not operate the same sessions at the same time. Installing the plugin
 itself never requires this helper.
 In DSH Desktop, **Abrir PWA** is disabled and says it only works in the Web
 version.
+Do not run `start-mobile` while you are already using DSH Web. It is not an
+enable-mobile switch for the current host: it starts a separate Web host. If a
+DeepSeek Harness process is already running, the helper refuses to start. Use
+**Abrir PWA** in the plugin instead. Only `restart-mobile` intentionally
+restarts the current Web host, and that interrupts its Web sessions.
 
 ## Requirements
 
