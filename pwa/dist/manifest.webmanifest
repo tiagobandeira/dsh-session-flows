@@ -8,8 +8,8 @@
   "scope": "/session-flows-app/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0b0f14",
-  "theme_color": "#0b0f14",
+  "background_color": "#161618",
+  "theme_color": "#161618",
   "icons": [
     {
       "src": "/session-flows-app/icons/icon-192.png",

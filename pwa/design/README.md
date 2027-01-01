@@ -12,6 +12,12 @@ Reference designs for the mobile companion:
 iframes. It is a visual reference, not production HTML; do not serve it as the
 app.
 
-The production implementation should use the same data/API, preserve the
-message-app structure, and keep the security boundaries described in the
+`screens/` holds the readable extracted markup for each screen:
+`*.body.html` is the screen markup without the bundler, and
+`*.template.html` is the rendered template with its inline styles. These are
+the exact tokens and layout reference used by the production implementation in
+[`../src/`](../src/).
+
+The production implementation uses the same data/API, preserves the
+message-app structure, and keeps the security boundaries described in the
 [PWA README](../README.md).

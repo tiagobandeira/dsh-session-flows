@@ -1,46 +1,83 @@
 # Session flows — PWA companion
 
-This is the **viability bootstrap** for the Session flows PWA, served by the
-plugin at `/session-flows-app/`. It is not the final UI yet: the goal is to
-validate, in the installed phone app, the same-origin authentication, the
-plugin API, the SSE stream, the service worker, and installation.
+The mobile companion is served by the plugin at `/session-flows-app/`. It is a
+React + TypeScript + Vite app built from `src/` and the prototypes in
+[`design/`](design/). The old viability bootstrap was replaced by the final
+screens.
 
-The final screens will follow the prototypes in [`design/`](design/).
+## Screens
+
+- **Conversas** — contacts with status rings, latest activity, unread counts,
+  the flows drawer and `+ Contato`.
+- **Conversa** — contact header, session tabs, reply-in-another-session banner,
+  message history, queued-message chip/panel and composer.
+- **Grupo** — status circles and the flow activity timeline with date
+  separators and auto-follow/new-activity behavior.
+- **Aprovações** — plugin action requests (`Aprovar`/`Recusar`) and native DSH
+  tool approvals that open in DSH Web.
+- **Fluxos** drawer, pairing screen, settings sheet and create-flow/contact
+  redirect sheets.
+
+The PWA is a companion. It reads flows, conversations, activity and approvals;
+it sends chat messages (queued), cancels its own queued messages, decides plugin
+actions and marks sessions read. Editing flows, AI generation, creating
+sessions/contacts and native DSH tool approvals stay in DSH Web; the PWA links
+there. The five design screens are image-for-image styled from the mock tokens
+(`#161618`, `#f6f6f4`, `#232325`, `#38383c`, `#7aa7ff`, `#22c55e`, `#f5a524`).
+
+## Build
+
+From this directory:
+
+```powershell
+npm install
+npm run typecheck
+npm run build
+```
+
+The build writes `dist/` (committed, because the plugin serves it) with the
+Vite base `/session-flows-app/`. `npm run dev` serves the source with a proxy to
+`http://127.0.0.1:3080` for local UI work. The runtime dependencies are React
+and React DOM, bundled locally; the app loads no third-party scripts or CDN.
+Inter is self-hosted from `public/fonts/inter-latin.woff2`.
+
+The plugin's `servePwa` serves `dist/` with the PWA CSP. Its content-type map
+also includes `.woff2`; after changing the Host code, restart the mobile host
+with `restart-mobile.cmd` at the workspace root.
 
 ## Test on the phone
 
-1. Open the public PWA route on the DSH host — no custom port:
+1. Start the host with `start-mobile.cmd` (or `restart-mobile.cmd` after a Host
+   code change) and open:
 
    `https://<your-dsh-host>/session-flows-app/`
 
-   While unauthenticated, `https://<your-dsh-host>/` is the DSH login page, not
-   this PWA; it does not register this PWA's service worker, so Chrome does not
-   offer installation there. The DSH Web keeps its own root PWA; install the
-   Session flows app from `/session-flows-app/`.
-2. Install it from the route page (the in-page application card is visible
-   before pairing; the Chrome menu also works):
+   The DSH Web login page at `/` is not this PWA and does not register this
+   app's service worker. Install this app from the `/session-flows-app/` route.
+2. Install it:
    - Android/Chrome: menu → **Instalar app** or **Adicionar à tela inicial**.
    - iPhone/Safari: **Compartilhar → Adicionar à Tela de Início**.
+   - After pairing, **Configurações → Instalar aplicativo** also uses the
+     browser's install prompt when it is available.
+
+   The app intentionally does not show a separate install card before pairing.
 3. Open it from the home-screen icon. The installed app has its own browser
    cookie store, so it may ask to connect even if Chrome is already signed in.
 4. Tap **Parear este dispositivo**. A pairing code appears.
 5. On the PC, open DSH Web → **Settings → Remote connection → Pairing requests**
    and approve this phone's request.
-6. The PWA polls the official DSH pairing endpoints, receives its own Remote
-   cookie, and should then show:
-   - **Sessão do DSH:** autenticada
-   - **API dos fluxos:** conectada
-   - **Streaming:** conectado
-   - **Service worker:** ativo
-   - the list of flows.
+6. The app polls the official DSH pairing endpoints, receives its own Remote
+   cookie and loads the flows. It opens the last selected flow, or, on first
+   use, the flow with the latest activity.
 7. Close and reopen it to confirm that the installed app keeps its session.
 
 The browser and installed PWA can use different cookie stores. If Chrome is
 already signed in but the installed app shows **Forbidden**, use the in-app
 pairing flow above; do not sign in only in the browser and assume the installed
-app inherits it.
+app inherits it. If the session expires later, the app returns to the pairing
+screen.
 
-## Install origin
+## Installation origin
 
 The PWA uses the DSH Web host itself, on the default HTTPS port (443). Android
 Chrome installs it as a WebAPK from the `/session-flows-app/` manifest; there is
@@ -69,42 +106,55 @@ server/origin and proxy only `/api/session-flows` and `/pairing` to DSH.
 The installed app still has its own cookie store, so it pairs itself via the
 in-app Remote connection flow.
 
-## What this bootstrap tests
+## How it works
 
-- A public static shell at `/session-flows-app/` (it contains no user data);
-  the DSH data API remains authenticated.
-- In-app pairing through the official DSH Remote connection endpoints
+- The static shell at `/session-flows-app/` contains no user data; the DSH data
+  API remains authenticated.
+- In-app pairing uses the official DSH Remote connection endpoints
   (`/pairing/request`, `/pairing/status`, `/pairing/cancel`), approved by a
-  signed-in owner under Settings → Remote connection → Pairing requests.
-- Same-origin access, from the PWA's own origin, to `/api/session-flows` and
-  `/session-flows-app/events`.
-- A service worker scoped to `/session-flows-app/` that caches only the app
-  shell; API responses are never cached.
-- Installability via HTTPS (Tailscale Serve), manifest, icons, and standalone
-  display.
-- Persistence of the DSH session in the installed app.
+  signed-in owner under Settings → Remote connection → Pairing requests. The
+  pairing secret is kept in memory and never written to storage.
+- Same-origin API access from the PWA origin: `/api/session-flows` (flows,
+  sessions and runtime status), `/notifications`, `/activity`,
+  `/conversation`, `/prompt`, `/queue`, `/actions/decide`,
+  `/notifications/read`, and the SSE stream `/api/session-flows/events`.
+- Status and group states follow the DSH Web plugin rules: pending tool
+  approvals, pending action requests, running sessions, unanswered agent
+  requests, and stale status. Settings and messaging remain read/write within
+  the same security boundary as the DSH Web panel.
+- Plugin action approvals are decided through the authenticated API. Native
+  DSH tool approvals are surfaced as cards with an **Abrir no DSH** link; the
+  PWA never approves them offline or through a shortcut.
+- A service worker scoped to `/session-flows-app/` caches only the app shell
+  (HTML, built JS/CSS, icons, manifest, font). API, pairing and SSE requests are
+  strictly network-only. Offline use is limited to the shell; no offline
+  writes or approvals.
+- The PWA sends chat messages through the same session-flows prompt API and
+  can cancel only messages it queued itself (`managed` queue entries).
+- The Inter font is self-hosted; there are no third-party runtime scripts or
+  CDNs.
 
 ## Security notes
 
 - The data APIs and SSE use the DSH owner authentication; there is no new token
-  and no CORS. The static PWA shell is intentionally public so the login/pairing
+  and no CORS. The static PWA shell is intentionally public so the pairing
   screen can load before authentication.
-- The PWA pairing uses the official DSH Remote connection flow: a request is
-  sent, a code is shown, and a signed-in owner must approve it on the PC. The
-  pairing secret is kept in memory and is never written to storage.
 - Tailscale Serve stays the only tunnel; do not use Funnel or expose the port.
 - The PWA shell is served from the DSH host on its own HTTPS origin and has the
   same trust as a DSH Web page, but contains no data and is not an authenticated
-  surface. Keep dependencies minimal and avoid third-party scripts.
+  surface.
 - No offline writes or offline approvals. Native DSH session approvals keep
-  using DSH Web (the PWA can link to it).
+  using DSH Web.
 - The service worker never caches `/api/session-flows` responses.
+- The PWA CSP is `default-src 'self'; script-src 'self'; style-src 'self'; ...`
+  with no inline styles or scripts.
 
 ## Layout
 
-- `dist/` — static shell served by the plugin; currently the bootstrap page,
-  manifest, icons, and service worker.
-- `design/` — the five phone prototypes and the original design board; reference
-  only, not served.
-- `src/` — reserved for the final application code (React/TypeScript will be
-  added after the viability test).
+- `src/` — React/TypeScript application (screens, API client, pairing, styles).
+- `public/` — manifest, service worker, icons and Inter font copied into the
+  build.
+- `dist/` — built shell served by the plugin (committed).
+- `design/` — the five phone prototypes, the original board and the readable
+  extracted screen markup; reference only, not served and not packaged.
+- `index.html`, `vite.config.ts`, `tsconfig.json`, `package.json` — Vite setup.

@@ -1,19 +1,34 @@
-const CACHE = 'session-flows-shell-v4'
+const CACHE = 'session-flows-shell-v5'
 const SCOPE = '/session-flows-app/'
 const SHELL = [
   `${SCOPE}`,
-  `${SCOPE}app.css`,
-  `${SCOPE}app.js`,
   `${SCOPE}manifest.webmanifest`,
   `${SCOPE}icons/icon-192.png`,
   `${SCOPE}icons/icon-512.png`,
   `${SCOPE}icons/apple-touch-icon.png`,
+  `${SCOPE}fonts/inter-latin.woff2`,
 ]
+
+async function cacheShell() {
+  const cache = await caches.open(CACHE)
+  await Promise.allSettled(SHELL.map(url => cache.add(url)))
+  try {
+    const response = await fetch(`${SCOPE}`, { credentials: 'same-origin' })
+    if (!response.ok) return
+    const html = await response.clone().text()
+    await cache.put(`${SCOPE}`, response)
+    const assets = [...html.matchAll(/(?:src|href)="(\/session-flows-app\/[^"]+)"/g)]
+      .map(match => match[1])
+      .filter(url => url !== SCOPE && !url.endsWith('manifest.webmanifest'))
+    await Promise.allSettled([...new Set(assets)].map(url => cache.add(url)))
+  } catch {
+    // Offline caching is best effort; the navigation still falls back to the shell.
+  }
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE)
-    await Promise.allSettled(SHELL.map(url => cache.add(url)))
+    await cacheShell()
     await self.skipWaiting()
   })())
 })
@@ -33,7 +48,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
-  if (url.pathname.startsWith('/api/session-flows')) return
+  // Authentication, pairing, API and SSE stay strictly network-only.
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/pairing')) return
   if (!url.pathname.startsWith(SCOPE) && !(request.mode === 'navigate' && url.pathname === '/session-flows-app')) return
 
   if (request.mode === 'navigate') {
