@@ -70,3 +70,31 @@ export function RefreshIcon({ size = 20 }: IconProps) {
     </svg>
   )
 }
+
+export function BellIcon({ size = 22 }: IconProps) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+      <path d="M10 21h4" />
+    </svg>
+  )
+}
+
+export function BellOffIcon({ size = 22 }: IconProps) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M18 8a6 6 0 0 0-9.3-5" />
+      <path d="M6.3 6.3A6 6 0 0 0 6 8c0 7-3 7-3 9h14" />
+      <path d="M10 21h4" />
+      <path d="M3 3l18 18" />
+    </svg>
+  )
+}
+
+export function ChevronRightIcon({ size = 16 }: IconProps) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 5l7 7-7 7" />
+    </svg>
+  )
+}

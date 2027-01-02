@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
-import { CloseIcon } from '../icons'
+import { BellIcon, BellOffIcon, ChevronRightIcon, CloseIcon } from '../icons'
+import type { PushSummary } from '../usePush'
 
 interface SheetProps {
   title: string
@@ -35,14 +36,34 @@ export function Sheet({ title, onClose, children }: SheetProps) {
 interface SettingsSheetProps {
   installed: boolean
   canInstall: boolean
+  pushSummary: PushSummary
   onInstall: () => void
+  onOpenNotifications: () => void
   onClose: () => void
 }
 
-export function SettingsSheet({ installed, canInstall, onInstall, onClose }: SettingsSheetProps) {
+export function SettingsSheet({
+  installed,
+  canInstall,
+  pushSummary,
+  onInstall,
+  onOpenNotifications,
+  onClose,
+}: SettingsSheetProps) {
   const secure = typeof window === 'undefined' || window.isSecureContext !== false
   return (
     <Sheet title="Configurações" onClose={onClose}>
+      <button type="button" className="settings-notification-entry" onClick={onOpenNotifications}>
+        <span className={`settings-notification-icon tone-${pushSummary.tone}`}>
+          {pushSummary.icon === 'bell' ? <BellIcon size={22} /> : <BellOffIcon size={22} />}
+        </span>
+        <span className="settings-notification-copy">
+          <b>Notificações</b>
+          <span className={`settings-notification-status tone-${pushSummary.tone}`}>{pushSummary.label}</span>
+          <span className="settings-notification-subtitle">Avisos para quando você não está no PC</span>
+        </span>
+        <span className="settings-notification-chevron"><ChevronRightIcon size={16} /></span>
+      </button>
       <div className="settings-block">
         <span className="settings-label">Aplicativo</span>
         <p className="sheet-copy">
@@ -61,8 +82,8 @@ export function SettingsSheet({ installed, canInstall, onInstall, onClose }: Set
       <div className="settings-block">
         <span className="settings-label">Sessão e pareamento</span>
         <p className="sheet-copy">
-          O pareamento é feito pelo Remote connection do DSH e fica salvo neste aparelho. O gerenciamento de
-          fluxos, contatos e aprovações nativas continua no DSH Web.
+          O pareamento é feito pelo Remote connection do DSH e fica salvo neste aparelho. As aprovações
+          nativas continuam no DSH Web.
         </p>
       </div>
       <div className="sheet-actions">

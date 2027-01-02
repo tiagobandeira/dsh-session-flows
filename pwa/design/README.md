@@ -40,6 +40,23 @@ The Explorar prototype is the visual reference for
 [`../src/explore/`](../src/explore/). It is reference only and is not served by
 the app.
 
+## Notificações prototype
+
+- `notifications-prototype/screens/` — eleven mobile references: ativas,
+  configurações, desligadas, pedido do sistema, bloqueada/sem HTTPS/erro,
+  variações, drawer e menu, fluxo atual silenciado, primeira ativação,
+  notificações no Android and iPhone.
+- `notifications-prototype/prototype.html` — the prototype board exported as one
+  page.
+- `notifications-brief.md` — the product/UX brief approved for the feature.
+
+The notifications prototype is the visual reference for the push-notification
+screens in [`../src/components/PushSettingsScreen.tsx`](../src/components/PushSettingsScreen.tsx),
+the flow drawer and the app header. The production implementation keeps the
+existing real tab header (menu icon and muted indicator) instead of copying the
+prototype's back-arrow header, and presents the iPhone guidance as an ordered
+list. The prototype is reference only and is not served by the app.
+
 `screens/` holds the readable extracted markup for each screen:
 `*.body.html` is the screen markup without the bundler, and
 `*.template.html` is the rendered template with its inline styles. These are

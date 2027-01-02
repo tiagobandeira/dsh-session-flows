@@ -84,6 +84,62 @@ localmente de novo, inicie o host local (por exemplo, `npx @deepseek-ai/dsh web`
 O botão aparece no host remoto HTTPS iniciado por esse fluxo (inclusive pelo
 atalho do Desktop).
 
+## Notificações push no celular (opcional)
+
+A PWA pode avisar o celular quando o host emite um destes eventos:
+
+- **Permissão do DSH necessária** — uma ferramenta pede sua permissão. Ao tocar,
+  o aviso abre o DSH Web.
+- **Autorização do Session flows pendente** — um agente pede para agir por meio
+  de outro contato. Ao tocar, abre **Aprovações**.
+- **Resposta de contato concluída** — resposta a uma mensagem que você enviou
+  pela PWA. Ao tocar, abre aquela conversa.
+
+Para ativar:
+
+1. Atualize o plugin e rode `npm install` na pasta do plugin uma vez (isso
+   instala o `web-push`). Reinicie o host DSH Web para carregar o novo código do
+   host; instalar ou habilitar o plugin não reinicia o host sozinho.
+2. Abra a PWA por **HTTPS** (necessário para service worker e Web Push) e pareie
+   este aparelho, se preciso.
+3. Abra **Configurações → Notificações**, ligue **Notificações neste aparelho**
+   e permita notificações no pedido do navegador/Android.
+4. Use **Enviar notificação de teste** e ajuste as três categorias e os
+   interruptores por fluxo. A primeira ativação mostra uma mensagem única
+   **Notificações ativadas** com **Escolher fluxos** / **Agora não**; os fluxos
+   também podem ser silenciados pelo sino no drawer, e o fluxo atual mostra
+   **silenciado** no cabeçalho do app.
+
+Silenciar um fluxo desliga todas as três categorias daquele fluxo, incluindo
+permissões do DSH e autorizações do Session flows. As preferências ficam no
+host por aparelho; desligar as notificações mantém a assinatura do navegador e
+as preferências para religar depois.
+
+Comportamento e limites:
+
+- **Alvo principal: Google Chrome no Android.** No iPhone/iPad, o Web Push exige
+  iOS 16.4 ou mais novo e a PWA adicionada à Tela de Início; abra pelo novo
+  ícone e siga as instruções em **Notificações**. O caminho de iOS existe, mas
+  não foi testado em aparelho nesta versão.
+- As notificações são geradas pelo **host**: mantenha o host DSH Web rodando e o
+  PC desperto. Com o host parado, não há eventos nem avisos.
+- O aviso mostra só o **tipo, o contato/agente e o fluxo**. Conteúdo das
+  mensagens, prompts e argumentos de ferramentas não são incluídos.
+- O host suprime o aviso no aparelho que já está vendo a tela correspondente (a
+  conversa, a aba Aprovações daquele fluxo, ou a aba Aprovações quando uma
+  permissão do DSH pertence àquele fluxo).
+- Som, vibração e cor seguem as configurações do celular/sistema/navegador. O
+  modo silencioso e o Não perturbe podem suprimi-los; o DeepSeek e o Session
+  flows não conseguem forçar cor de destaque nem vibração no modo silencioso.
+- A entrega é de melhor esforço: celular dormindo, otimização de bateria ou
+  permissão do sistema ausente podem atrasar ou descartar avisos. Se o serviço de
+  push rejeitar uma assinatura como expirada, o host a remove; a PWA passa a
+  mostrar o aparelho como desligado até as notificações serem ativadas de novo.
+- As configurações são por aparelho e não são sincronizadas entre aparelhos. A
+  v1 não inclui perguntas ao usuário, notificações personalizadas de agentes,
+  histórico de notificações, horário de silêncio nem aprovações nativas dentro
+  da PWA.
+
 ## O que você precisa
 
 - DeepSeek Harness `0.3.0-rc.2` ou `0.4.0-rc.2` (a instalação Desktop no Windows
@@ -265,7 +321,8 @@ manualmente.
 | PWA não instala em HTTP pela tailnet | Instalação, service worker e offline exigem HTTPS (ou localhost). O DSH, o painel e a PWA aberta no navegador funcionam nesse modo. |
 | PWA não instala | Precisa de HTTPS; use o caminho Tailscale Serve/HTTPS, não `-NoHttps`/`-AllowLan`. |
 | App instalado abre a raiz/Forbidden | Instale pela rota `/session-flows-app/`; o DSH Web na raiz é outro PWA. Confirme o edge proxy 3098 em 443. |
-| App instalado no Android dá 403 mesmo no 443 | O DSH rejeita navegação com `Sec-Fetch-Site: cross-site`; o `start-mobile` precisa do edge proxy 3098 em 443 e o Host precisa recarregar o plugin. |
+| App instalado no Android dá 403 mesmo no 443 | O DSH rejeita navegação com `Sec-Fetch-Site: cross-site`. Atualize o plugin, reinicie o host DSH Web e confirme que o Tailscale Serve em 443 aponta para o edge proxy 3098. |
+| Refresh dentro da PWA instalada mostra Forbidden | Uma navegação reenviada pelo service worker usa `Sec-Fetch-Dest: empty` e pode manter `Sec-Fetch-Site: cross-site`, forma que proxies antigos não normalizavam. Atualize o plugin e reinicie o host DSH Web; depois recarregue a PWA uma vez para instalar o service worker v8. Se o app ficar preso na página 403, limpe o cache do Chrome no Android uma vez (cookies/pareamento são mantidos). |
 | App instalado não mantém a sessão | Pareie dentro do app; cookies do navegador e do app instalado são separados. |
 | Modelo falha com credencial | Selecione uma rota da conta DeepSeek ou configure a API key no DSH. |
 | O plugin não aparece | Confirme que ele foi instalado no perfil `web` e habilitado; abra **Fluxos**. |

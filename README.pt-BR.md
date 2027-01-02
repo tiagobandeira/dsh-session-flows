@@ -43,6 +43,9 @@ permite que elas se peçam coisas — sem criar um novo orquestrador por fora.
 - Pedidos de ação com confirmação do usuário; a sessão de destino continua
   usando as aprovações nativas do DSH.
 - Geração de fluxo com IA a partir de sessões existentes.
+- **Notificações no celular** (opcionais) pela PWA: permissões do DSH,
+  autorizações do Session flows e respostas de contatos a mensagens que você
+  enviou pelo app — com controle por categoria e por fluxo.
 
 ## Tecnologias
 
@@ -52,12 +55,15 @@ permite que elas se peçam coisas — sem criar um novo orquestrador por fora.
 | Plugin | Cordis (host) + DSH Web client |
 | Backend | JavaScript ESM em Node.js, APIs de sessões/agentes/workspaces do DSH, SSE |
 | UI | Plugin de cliente Web do DSH, React e CSS |
-| Dados | Fluxos em JSON na pasta do perfil; estado de atividade/pedidos em `.state` |
+| Dados | Fluxos em JSON na pasta do perfil; estado de atividade/pedidos/push em `.state` |
 | Acesso remoto (opcional) | DSH Web, Tailscale Serve/MagicDNS e pareamento por Remote connection |
+| Notificações (opcional) | Web Push com [`web-push`](https://github.com/web-push-libs/web-push); chaves VAPID geradas para o perfil |
 | Automação no Windows (opcional) | PowerShell + wrappers `.cmd` |
 
-Sem dependências npm de terceiros em runtime. A IA de geração de fluxo usa o
-modelo configurado no DSH; os agentes continuam usando o modelo de cada sessão.
+A única dependência npm de terceiros em runtime é o `web-push`, usado pelas
+notificações opcionais no celular. Rode `npm install` na pasta do plugin depois
+de clonar ou atualizar. A IA de geração de fluxo usa o modelo configurado no
+DSH; os agentes continuam usando o modelo de cada sessão.
 
 ## Instalação
 
@@ -69,6 +75,8 @@ faixa pode fazer `npx @deepseek-ai/dsh web` falhar ao resolver o pacote.
 
 ```bash
 git clone https://github.com/tiagobandeira/dsh-session-flows.git
+cd dsh-session-flows
+npm install
 ```
 
 No DSH, abra **Plugins → Add plugin**, aponte para a pasta deste repositório,
@@ -150,6 +158,16 @@ A **PWA do Session flows** é um companheiro mobile-first servido pelo plugin em
 `/session-flows-app/`. Ela também abre no navegador do PC, mas o layout continua
 sendo o mobile; um layout específico para PC fica para depois.
 
+No celular, a PWA pode ativar **notificações** em
+**Configurações → Notificações**: permissões do DSH, autorizações do Session
+flows e respostas concluídas de contatos a mensagens enviadas pela PWA. Exige
+HTTPS e um host ligado e desperto; o alvo principal é o Google Chrome no
+Android, e iPhone/iPad exige iOS 16.4+ e instalação na Tela de Início. Os avisos
+mostram só o tipo, o contato e o fluxo — sem conteúdo das mensagens nem
+argumentos de ferramentas — e som, vibração e cor seguem as configurações do
+celular. Veja o
+[tutorial Web e mobile](docs/WEB-MOBILE.pt.md#notificações-push-no-celular-opcional).
+
 ## Segurança
 
 - O plugin não aprova ações por conta própria: um `session_flow_action` precisa
@@ -163,6 +181,11 @@ sendo o mobile; um layout específico para PC fica para depois.
   as conversas.
 - Credenciais, modelos e arquivos de fluxo pertencem ao seu perfil DSH. Nada
   disso é incluído neste repositório.
+- As assinaturas de push e as preferências por aparelho ficam em
+  `<flowsDir>/.state/push.json` (permissão só para o dono) no host. O host só
+  aceita endpoints de serviços de push de navegador e envia avisos genéricos;
+  texto de mensagens e argumentos de ferramentas nunca são incluídos. O aviso é
+  suprimido no aparelho que já está vendo a tela correspondente.
 
 Para acesso remoto, prefira **Tailscale Serve** (dentro da sua tailnet) e o
 pareamento por **Settings → Remote connection** do DSH; não use Funnel, port
@@ -181,6 +204,12 @@ completo.
   superfícies revisadas e o checklist de lançamento.
 - O Grupo evita conteúdo longo e markdown; a conversa completa fica no chat do
   contato.
+- As notificações no celular exigem HTTPS na origem da PWA e um host ligado e
+  desperto. A v1 cobre permissões do DSH, autorizações do Session flows e
+  respostas de contatos a mensagens iniciadas pela PWA; não inclui perguntas ao
+  usuário, notificações personalizadas de agentes, histórico de notificações,
+  horário de silêncio, aprovações nativas dentro da PWA nem sincronização de
+  preferências entre aparelhos.
 
 ## Idiomas
 

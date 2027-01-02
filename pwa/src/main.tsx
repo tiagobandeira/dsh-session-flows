@@ -4,6 +4,7 @@ import App from './App'
 import './styles.css'
 import './management.css'
 import './explore.css'
+import './notifications.css'
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

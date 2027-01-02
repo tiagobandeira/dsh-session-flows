@@ -11,6 +11,7 @@ import { TabHeader } from './TabHeader'
 
 interface GroupScreenProps {
   flow: Flow | null
+  flowMuted?: boolean
   states: Map<string, AgentState>
   events: ActivityEvent[]
   loading: boolean
@@ -31,6 +32,7 @@ function statusRank(state: AgentState | undefined): number {
 
 export function GroupScreen({
   flow,
+  flowMuted = false,
   states,
   events,
   loading,
@@ -79,7 +81,7 @@ export function GroupScreen({
 
   return (
     <>
-      <TabHeader title="Grupo" flowName={flow?.name ?? 'Sem fluxo'} onMenu={onMenu} onFlow={onFlow} />
+      <TabHeader title="Grupo" flowName={flow?.name ?? 'Sem fluxo'} flowMuted={flowMuted} onMenu={onMenu} onFlow={onFlow} />
       <div className="group-contacts" aria-label="Contatos do fluxo">
         {agents.map((agent) => (
           <GroupContact

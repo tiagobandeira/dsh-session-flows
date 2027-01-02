@@ -51,6 +51,11 @@ record below. New minor or major DSH lines require a new evaluation.
 - **Other guides:** the remaining entries did not change a surface listed
   below. Timer changes, new agent APIs, and workspace-follow/UI changes are not
   used directly by this plugin.
+- **Notificações push:** the push notifier also reads the `approval/asked`,
+  `approval/decided`, `turn/start` and `turn/end` session events. The approval
+  audit pair was confirmed in the running DSH `0.4.0-rc.2` packages and in the
+  published `@deepseek-ai/dsh-user-approval@0.3.0-rc.2` package. Physical-device
+  Web Push delivery is not covered by the automated or isolated-host checks.
 
 ## DSH surfaces used
 
@@ -90,7 +95,7 @@ Also search for the symbol names before and after the change.
 | --- | --- |
 | `agent/created`, `agent/disposed` | `index.js` |
 | `api-session/status` | `index.js` |
-| `session/event` with `user/message`, `assistant/message`, `session/title`, `tool/call`, `tool/result` | `index.js`, `lib/flow-requests.js`, `lib/conversation.js` |
+| `session/event` with `user/message`, `assistant/message`, `session/title`, `tool/call`, `tool/result`, `turn/start`, `turn/end`, `approval/asked`, `approval/decided` | `index.js`, `lib/flow-requests.js`, `lib/conversation.js`, `lib/push-notifier.js` |
 | `agent/inbox/inserted`, `agent/inbox/claimed`, `agent/inbox/discarded` | `index.js` |
 
 ### Web Host and process integration
@@ -190,6 +195,10 @@ Tests: npm test + manual scenarios ...
 
 - The automated tests are isolated from the DSH host. They exercise the plugin's
   workspace compatibility branches, not a full DSH UI session.
+- The push tests use a fake push service and a temporary store. They cover
+  subscription persistence, filtering, presence, approval cancellation and
+  expired-subscription removal, but not real FCM/APNs delivery, OS notification
+  display, or a physical phone.
 - The plugin has no CI yet. Live Host and Web UI smoke tests are manual.
 - `npm test` uses Node's test runner with in-process isolation. Use the Node
   version required by DSH (`^24.22.3 || >=26.13.1`).

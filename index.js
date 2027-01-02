@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import * as webPush from 'web-push'
 
 import { deleteFlow, loadFlows, saveFlow } from './lib/flows.js'
 import { collectFlowMemberships } from './lib/bindings.js'
@@ -35,6 +36,8 @@ import { ACTION_TOOL, ASK_TOOL, createFlowToolManager, SEND_TOOL } from './lib/a
 import { createFlowPromptManager } from './lib/prompts.js'
 import { resolveFlowSessions } from './lib/resolve.js'
 import { ensureFlowsDirectory, resolveFlowsDirectory } from './lib/storage.js'
+import { createPushNotifier } from './lib/push-notifier.js'
+import { createPushStore } from './lib/push-store.js'
 import { startDshEdgeProxy } from './edge-proxy.js'
 
 const ROUTE = '/api/session-flows'
@@ -81,6 +84,11 @@ const PROMPT_PATH = `${ROUTE}/prompt`
 const QUEUE_PATH = `${ROUTE}/queue`
 const NOTIFICATIONS_PATH = `${ROUTE}/notifications`
 const NOTIFICATIONS_READ_PATH = `${ROUTE}/notifications/read`
+const PUSH_STATUS_PATH = `${ROUTE}/push/status`
+const PUSH_SUBSCRIBE_PATH = `${ROUTE}/push/subscribe`
+const PUSH_PREFERENCES_PATH = `${ROUTE}/push/preferences`
+const PUSH_PRESENCE_PATH = `${ROUTE}/push/presence`
+const PUSH_TEST_PATH = `${ROUTE}/push/test`
 const CONVERSATION_EVENTS = new Set(['user/message', 'assistant/message', 'session/title'])
 const INBOX_EVENTS = ['agent/inbox/inserted', 'agent/inbox/claimed', 'agent/inbox/discarded']
 const INSTRUCTIONS_ACTION = 'save-instructions'
@@ -96,6 +104,10 @@ const DECIDE_ACTION = 'decide-action'
 const CHAT_ACTION = 'send-chat-message'
 const CANCEL_ACTION = 'cancel-queued-message'
 const READ_NOTIFICATIONS_ACTION = 'read-notifications'
+const SUBSCRIBE_PUSH_ACTION = 'subscribe-push'
+const SAVE_PUSH_PREFERENCES_ACTION = 'save-push-preferences'
+const PUSH_PRESENCE_ACTION = 'push-presence'
+const TEST_PUSH_ACTION = 'test-push'
 const ACTIVATE_REMOTE_ACTION = 'activate-remote-device'
 const DISABLE_REMOTE_ACTION = 'disable-remote-device'
 const CHAT_REQUEST_PREFIX = 'session-flows:chat:'
@@ -109,6 +121,10 @@ const MAX_GENERATE_BODY_BYTES = 2 * 1024 * 1024
 const MAX_MODEL_BODY_BYTES = 512 * 1024
 const MAX_EXPLORE_BODY_BYTES = 16 * 1024
 const MAX_ACTION_BODY_BYTES = 8 * 1024
+const MAX_PUSH_SUBSCRIBE_BODY_BYTES = 16 * 1024
+const MAX_PUSH_PREFERENCES_BODY_BYTES = 64 * 1024
+const MAX_PUSH_PRESENCE_BODY_BYTES = 4 * 1024
+const MAX_PUSH_TEST_BODY_BYTES = 4 * 1024
 const POST_PATHS = new Set([
   INSTRUCTIONS_PATH,
   FLOWS_PATH,
@@ -123,6 +139,10 @@ const POST_PATHS = new Set([
   PROMPT_PATH,
   QUEUE_PATH,
   NOTIFICATIONS_READ_PATH,
+  PUSH_SUBSCRIBE_PATH,
+  PUSH_PREFERENCES_PATH,
+  PUSH_PRESENCE_PATH,
+  PUSH_TEST_PATH,
   REMOTE_ACTIVATE_PATH,
   REMOTE_DISABLE_PATH,
 ])
@@ -146,6 +166,17 @@ export function apply(ctx, config) {
   const statusRefreshing = new Set()
   const statusRefreshTimers = new Map()
   const activeFlow = createActiveFlowStore()
+  const pushStore = createPushStore({
+    flowsDirectory,
+    logger: ctx.logger,
+    webPush,
+  })
+  const pushNotifier = createPushNotifier({
+    store: pushStore,
+    webPush,
+    describeSession: describePushSession,
+    logger: ctx.logger,
+  })
   let edgeProxyServer = null
   let remoteShutdownScheduled = false
   const modelStore = createModelStore({ flowsDirectory, ctx })
@@ -160,6 +191,12 @@ export function apply(ctx, config) {
   })
   const actionApprovals = createFlowActionApprovalStore({
     onChange: () => broadcast({ type: 'notifications' }),
+    onPending: (record) => {
+      pushNotifier.onPluginAction(record)
+    },
+    onSettled: (id) => {
+      pushNotifier.onPluginActionSettled(id)
+    },
   })
   const activity = createFlowActivityStore({
     ctx,
@@ -194,6 +231,8 @@ export function apply(ctx, config) {
   ctx.effect(() => () => actionApprovals.dispose(), 'session-flows: dispose action approvals')
   ctx.effect(() => () => activity.dispose(), 'session-flows: dispose flow activity')
   ctx.effect(() => () => activeFlow.dispose(), 'session-flows: dispose active flow state')
+  ctx.effect(() => () => pushNotifier.dispose(), 'session-flows: dispose push notifier')
+  ctx.effect(() => () => pushStore.dispose(), 'session-flows: dispose push presence')
 
   function broadcast(payload) {
     if (subscribers.size === 0) return
@@ -315,6 +354,7 @@ export function apply(ctx, config) {
   })
 
   ctx.on('session/event', (session, event) => {
+    pushNotifier.observeSessionEvent(session, event)
     requestTracker.observe(session, event)
     scheduleStatusRefresh(session.id)
     if (event.type === 'tool/call' && (event.data?.name === ASK_TOOL || event.data?.name === SEND_TOOL || event.data?.name === ACTION_TOOL)) {
@@ -345,10 +385,13 @@ export function apply(ctx, config) {
 
   for (const eventName of INBOX_EVENTS) {
     ctx.on(eventName, (payload) => {
-      if (eventName === 'agent/inbox/discarded') {
-        requestTracker.discard(payload?.agent, payload?.message)
-        const rpcId = payload?.message?.source?.kind === 'user' ? payload.message.source.rpcId : undefined
-        if (typeof rpcId === 'string' && rpcId.startsWith('session-flows:')) {
+        if (eventName === 'agent/inbox/discarded') {
+          requestTracker.discard(payload?.agent, payload?.message)
+          const rpcId = payload?.message?.source?.kind === 'user' ? payload.message.source.rpcId : undefined
+          if (typeof rpcId === 'string' && rpcId.startsWith(CHAT_REQUEST_PREFIX)) {
+            pushNotifier.cancelReply(rpcId)
+          }
+          if (typeof rpcId === 'string' && rpcId.startsWith('session-flows:')) {
           void notifications.remove(rpcId).catch((error) => {
             ctx.logger?.error?.(`session-flows: could not remove a discarded notification: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
           })
@@ -431,6 +474,22 @@ export function apply(ctx, config) {
       }
       if (url.pathname === QUEUE_PATH && req.method === 'POST') {
         await handleCancelQueuedMessage(req, res)
+        return
+      }
+      if (url.pathname === PUSH_SUBSCRIBE_PATH && req.method === 'POST') {
+        await handlePushSubscribe(req, res)
+        return
+      }
+      if (url.pathname === PUSH_PREFERENCES_PATH && req.method === 'POST') {
+        await handlePushPreferences(req, res)
+        return
+      }
+      if (url.pathname === PUSH_PRESENCE_PATH && req.method === 'POST') {
+        await handlePushPresence(req, res)
+        return
+      }
+      if (url.pathname === PUSH_TEST_PATH && req.method === 'POST') {
+        await handlePushTest(req, res)
         return
       }
       if (url.pathname === REMOTE_ACTIVATE_PATH && req.method === 'POST') {
@@ -570,6 +629,11 @@ export function apply(ctx, config) {
 
       if (url.pathname === EVENTS_PATH) {
         openEvents(req, res)
+        return
+      }
+
+      if (url.pathname === PUSH_STATUS_PATH) {
+        await handlePushStatus(url, res)
         return
       }
 
@@ -1058,21 +1122,36 @@ export function apply(ctx, config) {
       if (text === '') throw requestError(400, 'message-empty')
       if (text.length > MAX_MESSAGE_LENGTH) throw requestError(413, 'message-too-long')
       if (!watchedSessions.has(sessionId)) throw requestError(404, 'session-not-found')
+      let replyContext = null
       if (flowId !== '') {
         const loaded = await loadFlows(flowsDirectory)
         const memberships = collectFlowMemberships(loaded, ctx.workspaceRegistry).get(sessionId) ?? []
-        if (!memberships.some(membership => membership.flow.id === flowId)) {
+        const membership = memberships.find(entry => entry.flow.id === flowId)
+        if (membership === undefined) {
           throw requestError(400, 'flow-session-not-found')
         }
         activeFlow.set(sessionId, flowId)
+        replyContext = {
+          requestId,
+          sessionId,
+          flowId,
+          flowName: membership.flow.name,
+          agentName: membership.agent.name,
+        }
       }
 
-      await ctx.sessionController.prompt({
-        requestId,
-        sessionId,
-        mode: 'queue',
-        content: [{ type: 'text', text }],
-      }, AbortSignal.timeout(20_000))
+      if (replyContext !== null) pushNotifier.expectReply(replyContext)
+      try {
+        await ctx.sessionController.prompt({
+          requestId,
+          sessionId,
+          mode: 'queue',
+          content: [{ type: 'text', text }],
+        }, AbortSignal.timeout(20_000))
+      } catch (error) {
+        if (replyContext !== null) pushNotifier.cancelReply(requestId)
+        throw error
+      }
       sendJson(res, 200, { accepted: true, requestId })
     } catch (error) {
       const failure = sendFailure(error)
@@ -1113,6 +1192,128 @@ export function apply(ctx, config) {
       }
       sendJson(res, status, { error: typeof error?.code === 'string' ? error.code : 'read-failed' })
     }
+  }
+
+  async function handlePushStatus(url, res) {
+    try {
+      const clientId = url.searchParams.get('clientId') ?? ''
+      if (clientId === '') throw requestError(400, 'bad-request')
+      sendJson(res, 200, await pushNotifier.status(clientId))
+    } catch (error) {
+      const failure = pushFailure(error)
+      if (failure.status >= 500) {
+        ctx.logger?.error?.(`session-flows: could not read push status: ${error instanceof Error ? error.message : String(error)}`)
+      }
+      sendJson(res, failure.status, { error: failure.code })
+    }
+  }
+
+  async function handlePushSubscribe(req, res) {
+    if (!requireAction(req, res, SUBSCRIBE_PUSH_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_PUSH_SUBSCRIBE_BODY_BYTES)
+      const clientId = typeof payload.clientId === 'string' ? payload.clientId.trim() : ''
+      const device = await pushNotifier.subscribe(clientId, payload.subscription)
+      sendJson(res, 200, { device })
+    } catch (error) {
+      const failure = pushFailure(error)
+      if (failure.status >= 500) {
+        ctx.logger?.error?.(`session-flows: could not save a push subscription: ${error instanceof Error ? error.message : String(error)}`)
+      }
+      sendJson(res, failure.status, { error: failure.code })
+    }
+  }
+
+  async function handlePushPreferences(req, res) {
+    if (!requireAction(req, res, SAVE_PUSH_PREFERENCES_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_PUSH_PREFERENCES_BODY_BYTES)
+      const clientId = typeof payload.clientId === 'string' ? payload.clientId.trim() : ''
+      const patch = {
+        ...(payload.enabled === undefined ? {} : { enabled: payload.enabled }),
+        ...(payload.categories === undefined ? {} : { categories: payload.categories }),
+        ...(payload.mutedFlowIds === undefined ? {} : { mutedFlowIds: payload.mutedFlowIds }),
+      }
+      const device = await pushNotifier.updatePreferences(clientId, patch)
+      sendJson(res, 200, { device })
+    } catch (error) {
+      const failure = pushFailure(error)
+      if (failure.status >= 500) {
+        ctx.logger?.error?.(`session-flows: could not save push preferences: ${error instanceof Error ? error.message : String(error)}`)
+      }
+      sendJson(res, failure.status, { error: failure.code })
+    }
+  }
+
+  async function handlePushPresence(req, res) {
+    if (!requireAction(req, res, PUSH_PRESENCE_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_PUSH_PRESENCE_BODY_BYTES)
+      const clientId = typeof payload.clientId === 'string' ? payload.clientId.trim() : ''
+      if (clientId === '' || typeof payload.visible !== 'boolean') throw requestError(400, 'bad-request')
+      const entry = pushNotifier.updatePresence(clientId, {
+        visible: payload.visible,
+        view: payload.view,
+        flowId: payload.flowId,
+        sessionId: payload.sessionId,
+      })
+      if (entry === null) throw requestError(400, 'bad-request')
+      sendJson(res, 200, { ok: true })
+    } catch (error) {
+      const status = Number.isInteger(error?.status) ? error.status : 400
+      sendJson(res, status, { error: typeof error?.code === 'string' ? error.code : 'bad-request' })
+    }
+  }
+
+  async function handlePushTest(req, res) {
+    if (!requireAction(req, res, TEST_PUSH_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_PUSH_TEST_BODY_BYTES)
+      const clientId = typeof payload.clientId === 'string' ? payload.clientId.trim() : ''
+      await pushNotifier.sendTest(clientId)
+      sendJson(res, 200, { sent: true })
+    } catch (error) {
+      const failure = pushFailure(error)
+      if (failure.status >= 500 || failure.code === 'push-test-failed') {
+        ctx.logger?.warn?.('session-flows: could not send a push test')
+      }
+      sendJson(res, failure.status, { error: failure.code === 'push-failed' ? 'push-test-failed' : failure.code })
+    }
+  }
+
+  async function describePushSession(sessionId) {
+    let memberships = []
+    try {
+      await directoryReady
+      const loaded = await loadFlows(flowsDirectory)
+      memberships = collectFlowMemberships(loaded, ctx.workspaceRegistry).get(sessionId) ?? []
+    } catch (error) {
+      ctx.logger?.warn?.(`session-flows: could not resolve a session for push: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    const preferred = memberships.find(membership => membership.flow.id === activeFlow.get(sessionId))
+      ?? memberships[0]
+    if (preferred !== undefined) {
+      return {
+        flowId: preferred.flow.id,
+        flowIds: [...new Set(memberships.map(membership => membership.flow.id))],
+        flowName: preferred.flow.name,
+        agentName: preferred.agent.name,
+      }
+    }
+    let title = null
+    try {
+      const results = await ctx.sessionQuery.readTitleSnapshots([sessionId], AbortSignal.timeout(5_000))
+      const result = Array.isArray(results)
+        ? results.find(entry => entry?.sessionId === sessionId)
+        : undefined
+      if (result?.status === 'fulfilled') {
+        const value = result.value?.title?.title
+        if (typeof value === 'string' && value.trim() !== '') title = value.trim()
+      }
+    } catch {
+      // A title is optional; the generic label remains useful.
+    }
+    return { flowId: null, flowIds: [], flowName: null, agentName: title ?? 'Sessão do DSH' }
   }
 
   async function handleCancelQueuedMessage(req, res) {
@@ -1285,6 +1486,27 @@ function queueFailure(error) {
     return { status: 404, code: 'session-not-found' }
   }
   return { status: 500, code: 'cancel-failed' }
+}
+
+function pushFailure(error) {
+  if (Number.isInteger(error?.status) && typeof error?.code === 'string') {
+    return { status: error.status, code: error.code }
+  }
+  if (
+    error?.code === 'push-client-invalid'
+    || error?.code === 'push-subscription-invalid'
+    || error?.code === 'push-preferences-invalid'
+    || error?.code === 'bad-request'
+  ) {
+    return { status: 400, code: error.code }
+  }
+  if (error?.code === 'push-not-enabled' || error?.code === 'push-notifier-disposed') {
+    return { status: 409, code: error.code }
+  }
+  if (error?.code === 'push-test-failed') {
+    return { status: 500, code: 'push-test-failed' }
+  }
+  return { status: 500, code: 'push-failed' }
 }
 
 function sendJson(res, status, value) {

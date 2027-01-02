@@ -2,11 +2,13 @@
  * Edge proxy for the DSH origin.
  *
  * Android's installed PWA navigation can arrive with Sec-Fetch-Site: cross-site
- * even though it is a top-level launch of the same origin. DSH 0.3.0-rc rejects
- * that with 403 before routing or authentication (including the public PWA
- * shell and manifest). This proxy normalizes only GET/HEAD document navigations
- * and leaves the API/pairing requests and the DSH's cross-site protections for
- * other methods untouched. WebSocket upgrades are forwarded unchanged.
+ * even though it is a top-level launch of the same origin. DSH rejects that
+ * with 403 before routing or authentication (including the public PWA shell and
+ * manifest). A navigation handled by the service worker is re-issued as
+ * mode=navigate, dest=empty instead of dest=document. This proxy normalizes
+ * both forms for GET/HEAD only and leaves API/pairing requests and the DSH's
+ * cross-site protections for other modes and methods untouched. WebSocket
+ * upgrades are forwarded unchanged.
  */
 import { createServer, request as httpRequest } from 'node:http'
 
@@ -18,7 +20,7 @@ function optionsFor(target, req) {
     (req.method === 'GET' || req.method === 'HEAD')
     && headers['sec-fetch-site'] === 'cross-site'
     && headers['sec-fetch-mode'] === 'navigate'
-    && headers['sec-fetch-dest'] === 'document'
+    && (headers['sec-fetch-dest'] === 'document' || headers['sec-fetch-dest'] === 'empty')
   ) {
     headers['sec-fetch-site'] = 'none'
   }
@@ -44,7 +46,7 @@ function logError(logger, message, error) {
   logger?.error?.(`session-flows: edge proxy ${message}: ${error instanceof Error ? error.message : String(error)}`)
 }
 
-export function startDshEdgeProxy({ targetOrigin, logger }) {
+export function startDshEdgeProxy({ targetOrigin, logger, port = PORT }) {
   const target = new URL(targetOrigin)
   const server = createServer((req, res) => {
     const upstream = httpRequest(optionsFor(target, req), (upstreamResponse) => {
@@ -92,8 +94,8 @@ export function startDshEdgeProxy({ targetOrigin, logger }) {
   server.requestTimeout = 0
   server.headersTimeout = 60_000
   server.on('error', (error) => {
-    logError(logger, `could not listen on 127.0.0.1:${PORT}`, error)
+    logError(logger, `could not listen on 127.0.0.1:${port}`, error)
   })
-  server.listen(PORT, '127.0.0.1')
+  server.listen(port, '127.0.0.1')
   return server
 }

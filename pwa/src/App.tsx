@@ -8,6 +8,7 @@ import {
   fetchNotifications,
   isAuthError,
   markSessionRead,
+  reportPushPresence,
   sendChatMessage,
 } from './api'
 import {
@@ -26,6 +27,7 @@ import { ConversationsScreen } from './components/ConversationsScreen'
 import { FlowDrawer } from './components/FlowDrawer'
 import { GroupScreen } from './components/GroupScreen'
 import { SettingsSheet } from './components/Sheets'
+import { PushSettingsScreen } from './components/PushSettingsScreen'
 import { ExploreScreen } from './explore/ExploreScreen'
 import { FlowManagement } from './management/FlowManagement'
 import type { FlowManagementStart } from './management/FlowManagement'
@@ -39,6 +41,13 @@ import type {
   SheetState,
   Tab,
 } from './types'
+import { usePush } from './usePush'
+import {
+  clearPushQuery,
+  readPushTargetFromLocation,
+  targetFromServiceWorkerData,
+  type PushOpenTarget,
+} from './push-targets'
 
 const SELECTED_FLOW_KEY = 'session-flows-pwa:flow'
 
@@ -112,6 +121,10 @@ export default function App() {
   const [live, setLive] = useState<'connected' | 'connecting' | 'reconnecting'>('connecting')
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [installed, setInstalled] = useState(isStandalone)
+  const push = usePush(auth)
+  const [pushSettingsOpen, setPushSettingsOpen] = useState(false)
+  const [pushSettingsReturnToSettings, setPushSettingsReturnToSettings] = useState(false)
+  const [pendingPushTarget, setPendingPushTarget] = useState<PushOpenTarget | null>(() => readPushTargetFromLocation())
 
   const previousTabRef = useRef<Tab>('conversations')
   const selectedFlowIdRef = useRef<string | null>(null)
@@ -121,6 +134,20 @@ export default function App() {
 
   const selectedFlow = flows?.find(flow => flow.id === selectedFlowId) ?? null
   const activeAgent = selectedFlow?.agents.find(agent => agent.name === activeAgentName) ?? null
+  const mutedFlowIds = push.device?.mutedFlowIds ?? []
+  const selectedFlowMuted = selectedFlowId !== null && mutedFlowIds.includes(selectedFlowId)
+  const pushPresenceView = pushSettingsOpen
+    ? 'notifications'
+    : management !== null
+      ? 'management'
+      : activeAgentName !== null && activeSessionId !== null
+        ? 'conversation'
+        : sheet !== null
+          ? 'settings'
+          : drawerOpen
+            ? 'drawer'
+            : tab
+  const pushPresenceSessionId = pushPresenceView === 'conversation' ? activeSessionId : null
 
   const states = useMemo(
     () => selectedFlow === null ? new Map() : groupAgentStates(selectedFlow, notifications),
@@ -159,11 +186,16 @@ export default function App() {
     setSheet(null)
     setManagement(null)
     setExploreNested(false)
+    setPushSettingsOpen(false)
+    setPushSettingsReturnToSettings(false)
+    setPendingPushTarget(null)
   }
 
   function openManagement(start: FlowManagementStart) {
     setDrawerOpen(false)
     setSheet(null)
+    setPushSettingsOpen(false)
+    setPushSettingsReturnToSettings(false)
     setManagement(start)
   }
 
@@ -441,6 +473,60 @@ export default function App() {
     if (!selectedFlow.agents.some(agent => agent.name === activeAgentName)) closeConversationNow()
   }, [selectedFlow, activeAgentName])
 
+  useEffect(() => {
+    clearPushQuery()
+  }, [])
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onMessage = (event: MessageEvent) => {
+      const target = targetFromServiceWorkerData(event.data)
+      if (target === null) return
+      setPendingPushTarget(target)
+      clearPushQuery()
+    }
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+  }, [])
+
+  useEffect(() => {
+    if (pendingPushTarget === null || auth !== 'authenticated' || flows === null) return
+    const target = pendingPushTarget
+    setPendingPushTarget(null)
+    applyPushTarget(target)
+  }, [pendingPushTarget, auth, flows])
+
+  useEffect(() => {
+    if (auth !== 'authenticated' || push.status !== 'active') return
+    let stopped = false
+    const send = (visible: boolean) => {
+      if (stopped) return
+      void reportPushPresence(push.clientId, {
+        visible,
+        view: pushPresenceView,
+        flowId: selectedFlowId,
+        sessionId: pushPresenceSessionId,
+      }).catch(() => {})
+    }
+    const onVisibility = () => send(document.visibilityState === 'visible')
+    const onPageHide = () => send(false)
+    const onPageShow = () => send(true)
+    send(document.visibilityState === 'visible')
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', onPageHide)
+    window.addEventListener('pageshow', onPageShow)
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') send(true)
+    }, 10_000)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', onPageHide)
+      window.removeEventListener('pageshow', onPageShow)
+    }
+  }, [auth, push.clientId, push.status, pushPresenceView, pushPresenceSessionId, selectedFlowId])
+
   function openAgent(agentName: string, fromTab: Tab) {
     const flow = selectedFlow
     if (flow === null) return
@@ -466,6 +552,111 @@ export default function App() {
   function setSheetAndCloseDrawer(next: SheetState) {
     setDrawerOpen(false)
     setSheet(next)
+  }
+
+  function closePushSettings() {
+    setPushSettingsOpen(false)
+    if (pushSettingsReturnToSettings) {
+      setSheet({ type: 'settings' })
+      setPushSettingsReturnToSettings(false)
+    }
+  }
+
+  function openPushSettingsFromSettings() {
+    setSheet(null)
+    setPushSettingsReturnToSettings(true)
+    setPushSettingsOpen(true)
+    void push.refresh()
+  }
+
+  function openPushSettingsFromDrawer() {
+    setDrawerOpen(false)
+    setPushSettingsReturnToSettings(false)
+    setPushSettingsOpen(true)
+    void push.refresh()
+  }
+
+  function findPushConversationTarget(target: PushOpenTarget) {
+    const list = flows ?? []
+    const ordered = target.flowId
+      ? [...list.filter(flow => flow.id === target.flowId), ...list.filter(flow => flow.id !== target.flowId)]
+      : list
+    if (target.sessionId) {
+      for (const flow of ordered) {
+        for (const agent of flow.agents) {
+          const session = agent.sessions.find(entry => entry.session === target.sessionId)
+          if (session !== undefined && (target.agentName === null || target.agentName === undefined || target.agentName === agent.name)) {
+            return { flow, agent, session }
+          }
+        }
+      }
+    }
+    if (target.agentName) {
+      for (const flow of ordered) {
+        const agent = flow.agents.find(entry => entry.name === target.agentName)
+        if (agent === undefined) continue
+        const session = (target.sessionId ? agent.sessions.find(entry => entry.session === target.sessionId) : undefined)
+          ?? agent.sessions.find(entry => entry.available !== false)
+          ?? agent.sessions[0]
+        if (session !== undefined) return { flow, agent, session }
+      }
+    }
+    return null
+  }
+
+  function openPushApprovals(target: PushOpenTarget) {
+    setPushSettingsOpen(false)
+    setPushSettingsReturnToSettings(false)
+    setSheet(null)
+    setDrawerOpen(false)
+    setManagement(null)
+    closeConversationNow()
+    const flow = flows?.find(entry => entry.id === target.flowId)
+    if (flow !== undefined) {
+      window.localStorage.setItem(SELECTED_FLOW_KEY, flow.id)
+      setSelectedFlowId(flow.id)
+    }
+    setTab('approvals')
+  }
+
+  function openPushConversation(target: PushOpenTarget) {
+    const found = findPushConversationTarget(target)
+    setPushSettingsOpen(false)
+    setPushSettingsReturnToSettings(false)
+    setSheet(null)
+    setDrawerOpen(false)
+    setManagement(null)
+    if (found === null) {
+      setTab('conversations')
+      return
+    }
+    window.localStorage.setItem(SELECTED_FLOW_KEY, found.flow.id)
+    setSelectedFlowId(found.flow.id)
+    previousTabRef.current = 'conversations'
+    setTab('conversations')
+    setActiveAgentName(found.agent.name)
+    setActiveSessionId(found.session.session)
+    setConversationData(null)
+    setConversationError(null)
+    setConversationLoading(true)
+    window.history.pushState({ ...window.history.state, sessionFlowsConversation: true }, '')
+  }
+
+  function applyPushTarget(target: PushOpenTarget) {
+    if (target.type === 'notifications') {
+      setSheet(null)
+      setDrawerOpen(false)
+      setManagement(null)
+      setPushSettingsReturnToSettings(false)
+      setPushSettingsOpen(true)
+      void push.refresh()
+      return
+    }
+    if (target.type === 'approvals') {
+      openPushApprovals(target)
+      return
+    }
+    openPushConversation(target)
   }
 
   function selectFlow(flowId: string) {
@@ -551,7 +742,14 @@ export default function App() {
 
   return (
     <div className="app">
-      {management !== null ? (
+      {pushSettingsOpen ? (
+        <PushSettingsScreen
+          push={push}
+          flows={flows}
+          selectedFlowId={selectedFlowId}
+          onClose={closePushSettings}
+        />
+      ) : management !== null ? (
         <FlowManagement
           selectedFlowId={selectedFlowId}
           initial={management}
@@ -598,6 +796,7 @@ export default function App() {
           {tab === 'conversations' ? (
             <ConversationsScreen
               flow={selectedFlow}
+              flowMuted={selectedFlowMuted}
               states={states}
               unreadByAgent={unreadAgents}
               latestByAgent={latestByAgent}
@@ -611,6 +810,7 @@ export default function App() {
             <GroupScreen
               key={selectedFlow?.id ?? 'no-flow'}
               flow={selectedFlow}
+              flowMuted={selectedFlowMuted}
               states={states}
               events={activity}
               loading={activityLoading}
@@ -624,6 +824,7 @@ export default function App() {
           {tab === 'approvals' ? (
             <ApprovalsScreen
               flow={selectedFlow}
+              flowMuted={selectedFlowMuted}
               notifications={notifications}
               nativeGroups={nativeGroups}
               decidingId={decidingId}
@@ -649,18 +850,25 @@ export default function App() {
               flows={flows}
               selectedFlowId={selectedFlowId}
               notifications={notifications}
+              notificationsActive={push.status === 'active'}
+              mutedFlowIds={mutedFlowIds}
+              pushError={push.actionError}
               onSelect={selectFlow}
               onClose={() => setDrawerOpen(false)}
               onNewFlow={() => openManagement({ kind: 'new' })}
               onManage={() => openManagement({ kind: 'list' })}
-              onSettings={() => setSheetAndCloseDrawer({ type: 'settings' })}
+              onSettings={() => { setSheetAndCloseDrawer({ type: 'settings' }); void push.refresh() }}
+              onToggleFlowNotifications={push.setFlowMuted}
+              onOpenNotifications={openPushSettingsFromDrawer}
             />
           ) : null}
           {sheet?.type === 'settings' ? (
             <SettingsSheet
               installed={installed}
               canInstall={installPrompt !== null}
+              pushSummary={push.summary}
               onInstall={() => { void installApp() }}
+              onOpenNotifications={openPushSettingsFromSettings}
               onClose={() => setSheet(null)}
             />
           ) : null}
