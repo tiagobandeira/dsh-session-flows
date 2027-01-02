@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-session-flows",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Cross-session workflow panel for DeepSeek Harness.",
   "license": "MIT",

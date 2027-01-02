@@ -6,6 +6,8 @@ All notable changes to Session flows are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
 ### Added
 
 - Optional phone notifications for the PWA via Web Push: DSH permission
@@ -38,6 +40,7 @@ All notable changes to Session flows are documented here. The format follows
 - The approved notifications prototype and brief are kept under
   `pwa/design/`; READMEs and the Web/mobile tutorial document setup, HTTPS
   requirements, device targets and v1 limits.
+- The plugin version is now `0.3.0`.
 
 ### Fixed
 
