@@ -80,7 +80,7 @@ a Host restart.
 The notifications release adds the root runtime dependency `web-push`; run
 `npm install` in the plugin folder (one level above `pwa/`) before starting the
 host. After changing Host code or the service worker, restart the host and
-reload the PWA so the new `sw.js` (cache `session-flows-shell-v7`) is installed.
+reload the PWA so the new `sw.js` (cache `session-flows-shell-v8`) is installed.
 
 ## Test on the phone
 
@@ -159,10 +159,29 @@ public PWA shell and manifest. The PC browser and a normal browser tab usually
 do not send that mark, which is why they work.
 
 `start-mobile` therefore points Tailscale 443 at a small edge proxy (local port
-3098). It normalizes only top-level GET/HEAD document navigations from
-`cross-site` to `none`; API/pairing requests and cross-site actions keep the
-DSH protection. It forwards WebSocket upgrades for the DSH Web. The PWA files
-are served by the DSH plugin.
+3098). It normalizes GET/HEAD navigations from `cross-site` to `none` when
+`Sec-Fetch-Mode` is `navigate` and `Sec-Fetch-Dest` is `document` or `empty`;
+API/pairing requests and cross-site actions keep the DSH protection. It
+forwards WebSocket upgrades for the DSH Web. The PWA files are served by the
+DSH plugin.
+
+A navigation handled by the service worker is re-issued as `mode=navigate` with
+`Sec-Fetch-Dest: empty` instead of `document`. Chrome can also send the
+worker's or the navigation's `Sec-Fetch-Site: cross-site` on that pass-through
+([whatwg/fetch#1984](https://github.com/whatwg/fetch/issues/1984)). That made a
+refresh inside the installed PWA fail with DSH's 403 **Forbidden** while the
+first launch (normalized by the proxy) worked. Two layers now handle it:
+
+- the service worker fetches the shell as a fresh same-origin GET
+  (`credentials: 'same-origin'`, `cache: 'no-cache'`) instead of passing the
+  navigation `Request` through, so the cross-site marker is not replayed;
+- the edge proxy also normalizes the service-worker form (`navigate` with
+  `dest=empty`), so an already-installed older worker recovers as soon as the
+  Host restarts, without clearing Chrome's cache.
+
+Regression tests cover both layers (`test/edge-proxy.test.mjs` and
+`test/sw-navigation.test.mjs`). Service worker cache is now
+`session-flows-shell-v8`.
 
 If that still fails, the next fix is to serve the static PWA shell from its own
 server/origin and proxy only `/api/session-flows` and `/pairing` to DSH.

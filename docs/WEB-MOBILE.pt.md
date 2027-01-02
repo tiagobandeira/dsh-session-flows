@@ -321,7 +321,8 @@ manualmente.
 | PWA não instala em HTTP pela tailnet | Instalação, service worker e offline exigem HTTPS (ou localhost). O DSH, o painel e a PWA aberta no navegador funcionam nesse modo. |
 | PWA não instala | Precisa de HTTPS; use o caminho Tailscale Serve/HTTPS, não `-NoHttps`/`-AllowLan`. |
 | App instalado abre a raiz/Forbidden | Instale pela rota `/session-flows-app/`; o DSH Web na raiz é outro PWA. Confirme o edge proxy 3098 em 443. |
-| App instalado no Android dá 403 mesmo no 443 | O DSH rejeita navegação com `Sec-Fetch-Site: cross-site`; o `start-mobile` precisa do edge proxy 3098 em 443 e o Host precisa recarregar o plugin. |
+| App instalado no Android dá 403 mesmo no 443 | O DSH rejeita navegação com `Sec-Fetch-Site: cross-site`. Atualize o plugin, reinicie o host DSH Web e confirme que o Tailscale Serve em 443 aponta para o edge proxy 3098. |
+| Refresh dentro da PWA instalada mostra Forbidden | Uma navegação reenviada pelo service worker usa `Sec-Fetch-Dest: empty` e pode manter `Sec-Fetch-Site: cross-site`, forma que proxies antigos não normalizavam. Atualize o plugin e reinicie o host DSH Web; depois recarregue a PWA uma vez para instalar o service worker v8. Se o app ficar preso na página 403, limpe o cache do Chrome no Android uma vez (cookies/pareamento são mantidos). |
 | App instalado não mantém a sessão | Pareie dentro do app; cookies do navegador e do app instalado são separados. |
 | Modelo falha com credencial | Selecione uma rota da conta DeepSeek ou configure a API key no DSH. |
 | O plugin não aparece | Confirme que ele foi instalado no perfil `web` e habilitado; abra **Fluxos**. |

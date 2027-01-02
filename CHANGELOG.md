@@ -34,10 +34,21 @@ All notable changes to Session flows are documented here. The format follows
 
 - The root package now depends on `web-push@^4.0.0`; run `npm install` in the
   plugin folder after updating.
-- The PWA service worker cache is now `session-flows-shell-v7`.
+- The PWA service worker cache is now `session-flows-shell-v8`.
 - The approved notifications prototype and brief are kept under
   `pwa/design/`; READMEs and the Web/mobile tutorial document setup, HTTPS
   requirements, device targets and v1 limits.
+
+### Fixed
+
+- Refreshing inside the installed Android PWA could show DSH's 403
+  **Forbidden** after the service worker took control; it stayed broken until
+  Chrome's app cache was cleared. A service worker pass-through re-issues a
+  navigation as `Sec-Fetch-Mode: navigate` with `Sec-Fetch-Dest: empty`, and
+  Chrome can send `Sec-Fetch-Site: cross-site` on it. The edge proxy now
+  normalizes that form for GET/HEAD, and the service worker fetches the shell
+  as a fresh same-origin request instead of forwarding the navigation request.
+  Added regression tests for the proxy and for the service worker navigation.
 
 ## [0.2.0] - 2027-01-01
 
