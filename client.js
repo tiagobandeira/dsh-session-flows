@@ -20,6 +20,7 @@ window.__ModuleLoader__.load({
     const PWA_QR_PATH = `${API_URL}/pwa-qr`
     const REMOTE_STATUS_PATH = `${API_URL}/remote-status`
     const REMOTE_ACTIVATE_PATH = `${API_URL}/remote-activate`
+    const REMOTE_DISABLE_PATH = `${API_URL}/remote-disable`
     const ACTIONS_DECIDE_PATH = `${API_URL}/actions/decide`
     const PROMPT_PATH = `${API_URL}/prompt`
     const QUEUE_PATH = `${API_URL}/queue`
@@ -312,6 +313,12 @@ window.__ModuleLoader__.load({
         pwaClose: '关闭',
         pwaWebOnly: '打开 PWA 仅适用于 DSH Web 版本。',
         remoteEnable: '启用远程设备',
+        remoteDisable: '停用远程设备',
+        remoteDisableTitle: '停用远程设备？',
+        remoteDisableBody: '这将停止远程 DSH Web 主机。当前标签页和已连接的设备将失去访问。Tailscale Serve 配置会保留；如需继续在本地使用 DSH，请从终端或桌面快捷方式重新启动 DSH Web。',
+        remoteDisableWorking: '正在停止远程 DSH Web 主机…',
+        remoteDisableDone: '远程主机正在停止。此页面将断开，可以关闭窗口。',
+        remoteDisableError: '无法确认停止请求。如果主机仍在运行，请重试。',
         remoteTitle: '启用远程设备',
         remoteChecking: '正在检查 Tailscale...',
         remoteTailscaleMissing: '未找到 Tailscale。请先在电脑和手机上安装并连接 Tailscale。',
@@ -623,6 +630,12 @@ window.__ModuleLoader__.load({
         pwaClose: 'Close',
         pwaWebOnly: 'Opening the PWA only works in the DSH Web version.',
         remoteEnable: 'Enable remote device',
+        remoteDisable: 'Disable remote device',
+        remoteDisableTitle: 'Disable remote device?',
+        remoteDisableBody: 'This stops the remote DSH Web host. This tab and the connected devices will lose access. Tailscale Serve stays configured; to use DSH locally again, start DSH Web from the terminal or the Desktop shortcut.',
+        remoteDisableWorking: 'Stopping the remote DSH Web host…',
+        remoteDisableDone: 'The remote host is stopping. This page will disconnect; you can close the window.',
+        remoteDisableError: 'Could not confirm the stop request. If the host is still running, try again.',
         remoteTitle: 'Enable remote device',
         remoteChecking: 'Checking Tailscale...',
         remoteTailscaleMissing: 'Tailscale was not found. Install and connect Tailscale on both the PC and the phone first.',
@@ -934,6 +947,12 @@ window.__ModuleLoader__.load({
         pwaClose: 'Fechar',
         pwaWebOnly: 'Abrir a PWA só funciona na versão Web do DSH.',
         remoteEnable: 'Ativar dispositivo remoto',
+        remoteDisable: 'Desativar dispositivo remoto',
+        remoteDisableTitle: 'Desativar dispositivo remoto?',
+        remoteDisableBody: 'Isto encerra o host DSH Web remoto. Esta aba e os dispositivos conectados perderão o acesso. O Tailscale Serve continua configurado; para usar o DSH localmente de novo, inicie o DSH Web pelo terminal ou pelo atalho do Desktop.',
+        remoteDisableWorking: 'Encerrando o host DSH Web remoto…',
+        remoteDisableDone: 'O host remoto está sendo encerrado. Esta página vai desconectar; você pode fechar a janela.',
+        remoteDisableError: 'Não foi possível confirmar o pedido de encerramento. Se o host continuar ativo, tente novamente.',
         remoteTitle: 'Ativar dispositivo remoto',
         remoteChecking: 'Verificando o Tailscale...',
         remoteTailscaleMissing: 'O Tailscale não foi encontrado. Instale e conecte o Tailscale no PC e no celular primeiro.',
@@ -7226,6 +7245,118 @@ window.__ModuleLoader__.load({
         content)))
     }
 
+    function RemoteDisableDialog({ t, onClose }) {
+      const [phase, setPhase] = useState('confirm')
+
+      async function confirmDisable() {
+        setPhase('working')
+        try {
+          await fetchJson(REMOTE_DISABLE_PATH, {
+            method: 'POST',
+            headers: { 'X-Session-Flows-Action': 'disable-remote-device' },
+          })
+          setPhase('done')
+        } catch {
+          setPhase('error')
+        }
+      }
+
+      const closeButton = h('button', {
+        type: 'button',
+        className: 'sfp-button',
+        onClick: onClose,
+      }, t('remoteClose'))
+      const cancelButton = h('button', {
+        type: 'button',
+        className: 'sfp-button',
+        onClick: onClose,
+      }, t('remoteCancel'))
+      const confirmButton = h('button', {
+        type: 'button',
+        className: 'sfp-button sfp-button-primary',
+        onClick: () => { void confirmDisable() },
+      }, t('remoteDisable'))
+      const retryButton = h('button', {
+        type: 'button',
+        className: 'sfp-button',
+        onClick: () => { void confirmDisable() },
+      }, t('remoteRetry'))
+
+      let content
+      if (phase === 'working') {
+        content = h(React.Fragment, null,
+          h('div', { className: 'sfp-pwa-actions', role: 'status' },
+            h('span', { className: 'sfp-spinner', 'aria-hidden': true }),
+            h('span', null, t('remoteDisableWorking'))))
+      } else if (phase === 'done') {
+        content = h(React.Fragment, null,
+          h('p', { className: 'sfp-pwa-copy' }, t('remoteDisableDone')),
+          h('div', { className: 'sfp-pwa-actions' }, closeButton))
+      } else if (phase === 'error') {
+        content = h(React.Fragment, null,
+          h('p', { className: 'sfp-pwa-copy' }, t('remoteDisableError')),
+          h('div', { className: 'sfp-pwa-actions' }, retryButton, closeButton))
+      } else {
+        content = h(React.Fragment, null,
+          h('p', { className: 'sfp-pwa-copy' }, t('remoteDisableBody')),
+          h('div', { className: 'sfp-pwa-actions' }, cancelButton, confirmButton))
+      }
+
+      return h(React.Fragment, null,
+        h('style', null, PWA_DIALOG_CSS),
+        h('div', {
+          className: 'sfp-pwa-overlay',
+          onMouseDown: (event) => {
+            if (event.target === event.currentTarget) onClose()
+          },
+        },
+        h('div', {
+          className: 'sfp-pwa-dialog',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-labelledby': 'sfp-remote-disable-title',
+        },
+        h('div', { className: 'sfp-pwa-head' },
+          h('h2', { id: 'sfp-remote-disable-title' }, t('remoteDisableTitle')),
+          h('button', {
+            type: 'button',
+            className: 'sfp-pwa-close',
+            onClick: onClose,
+            'aria-label': t('remoteClose'),
+          }, '×')),
+        content)))
+    }
+
+    function RemoteDisableControl({ t }) {
+      const [allowed, setAllowed] = useState(false)
+      const [open, setOpen] = useState(false)
+
+      useEffect(() => {
+        let alive = true
+        fetchJson(REMOTE_STATUS_PATH)
+          .then((payload) => {
+            if (alive) setAllowed(payload?.canDisableRemote === true)
+          })
+          .catch(() => {})
+        return () => {
+          alive = false
+        }
+      }, [])
+
+      if (!allowed) return null
+      return h(React.Fragment, null,
+        h('button', {
+          type: 'button',
+          className: 'sfp-button',
+          'aria-haspopup': 'dialog',
+          'aria-expanded': open,
+          onClick: () => setOpen(true),
+        }, h(RemoteIcon, { size: 14 }), h('span', null, t('remoteDisable'))),
+        open
+          ? h(RemoteDisableDialog, { t, onClose: () => setOpen(false) })
+          : null)
+    }
+
     function SessionFlowsPanel({ t, useMediaQuery, useSessions, openSession }) {
       const sessionList = useSessions(state => state)
       const sessionTitles = useMemo(() => {
@@ -7291,6 +7422,10 @@ window.__ModuleLoader__.load({
       const pwaDesktop = pwaProfile === 'desktop'
       const remoteUiAllowed = typeof window !== 'undefined'
         && isLoopbackHostname(window.location.hostname)
+      const remoteDisableUi = !pwaDesktop
+        && typeof window !== 'undefined'
+        && window.location.protocol === 'https:'
+        && !isLoopbackHostname(window.location.hostname)
       instructionDraftsRef.current = instructionDrafts
       const hasUnsavedInstructions = data !== null && data.flows.some((flow) => {
         const draft = instructionDrafts[flow.id]
@@ -8182,6 +8317,9 @@ window.__ModuleLoader__.load({
                   'aria-expanded': remoteOpen,
                   onClick: () => setRemoteOpen(true),
                 }, h(RemoteIcon, { size: 14 }), h('span', null, t('remoteEnable'))),
+              remoteDisableUi
+                ? h(RemoteDisableControl, { t })
+                : null,
               editor === null && data !== null && !data.missing
                 ? h('button', {
                   type: 'button',

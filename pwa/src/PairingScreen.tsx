@@ -5,6 +5,7 @@ import {
   pollPairing,
   requestPairing,
 } from './api'
+import { newId } from './ids'
 import type { PairingCredential } from './types'
 
 interface PairingScreenProps {
@@ -28,7 +29,7 @@ function newCredential(): PairingCredential {
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/u, '')
-  return { id: crypto.randomUUID(), secret }
+  return { id: newId(), secret }
 }
 
 export function PairingScreen({ onAuthenticated }: PairingScreenProps) {

@@ -43,6 +43,7 @@ const PWA_STATUS_PATH = `${ROUTE}/pwa-status`
 const PWA_QR_PATH = `${ROUTE}/pwa-qr`
 const REMOTE_STATUS_PATH = `${ROUTE}/remote-status`
 const REMOTE_ACTIVATE_PATH = `${ROUTE}/remote-activate`
+const REMOTE_DISABLE_PATH = `${ROUTE}/remote-disable`
 const PWA_DIRECTORY = path.resolve(fileURLToPath(new URL('./pwa/dist/', import.meta.url)))
 const PWA_CONTENT_TYPES = new Map([
   ['.html', 'text/html; charset=utf-8'],
@@ -96,6 +97,7 @@ const CHAT_ACTION = 'send-chat-message'
 const CANCEL_ACTION = 'cancel-queued-message'
 const READ_NOTIFICATIONS_ACTION = 'read-notifications'
 const ACTIVATE_REMOTE_ACTION = 'activate-remote-device'
+const DISABLE_REMOTE_ACTION = 'disable-remote-device'
 const CHAT_REQUEST_PREFIX = 'session-flows:chat:'
 const MAX_INSTRUCTIONS_BODY_BYTES = 1024 * 1024
 const MAX_CHAT_BODY_BYTES = 256 * 1024
@@ -122,6 +124,7 @@ const POST_PATHS = new Set([
   QUEUE_PATH,
   NOTIFICATIONS_READ_PATH,
   REMOTE_ACTIVATE_PATH,
+  REMOTE_DISABLE_PATH,
 ])
 
 export const inject = ['agents', 'connection', 'sessionController', 'sessionQuery', 'webServer', 'workspaceRegistry']
@@ -144,6 +147,7 @@ export function apply(ctx, config) {
   const statusRefreshTimers = new Map()
   const activeFlow = createActiveFlowStore()
   let edgeProxyServer = null
+  let remoteShutdownScheduled = false
   const modelStore = createModelStore({ flowsDirectory, ctx })
   const exploreStore = createExploreStore({ flowsDirectory, ctx })
   const exploreJobs = new Map()
@@ -433,6 +437,10 @@ export function apply(ctx, config) {
         await handleRemoteActivate(req, res)
         return
       }
+      if (url.pathname === REMOTE_DISABLE_PATH && req.method === 'POST') {
+        await handleRemoteDisable(req, res)
+        return
+      }
       if (req.method !== 'GET') {
         res.setHeader('Allow', POST_PATHS.has(url.pathname) ? 'POST' : 'GET')
         sendJson(res, 405, { error: 'method-not-allowed' })
@@ -648,7 +656,8 @@ export function apply(ctx, config) {
     const base = pwaStatus()
     const activation = await readRemoteActivationState(flowsDirectory)
     const activationActive = isRemoteActivationActive(activation)
-    const tailscale = activationActive ? null : await detectTailscale()
+    const alreadyRemote = remoteAlreadyActive()
+    const tailscale = activationActive || alreadyRemote ? null : await detectTailscale()
     sendJson(res, 200, {
       host: {
         origin: ctx.webServer.getOrigin(),
@@ -656,7 +665,8 @@ export function apply(ctx, config) {
         profile: base.profile,
         desktop: base.desktop,
       },
-      alreadyRemote: remoteAlreadyActive(),
+      alreadyRemote,
+      canDisableRemote: alreadyRemote && activation?.phase === 'started',
       platform: process.platform,
       canAutoActivate: process.platform === 'win32',
       tailscale,
@@ -707,6 +717,44 @@ export function apply(ctx, config) {
     } catch (error) {
       ctx.logger?.error?.(`session-flows: could not start remote activation: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
       sendJson(res, 500, { error: 'remote-activation-failed' })
+    }
+  }
+
+  async function handleRemoteDisable(req, res) {
+    if (!requireAction(req, res, DISABLE_REMOTE_ACTION)) return
+    try {
+      if (!remoteAlreadyActive()) {
+        sendJson(res, 409, { error: 'not-remote' })
+        return
+      }
+      const activation = await readRemoteActivationState(flowsDirectory)
+      if (activation?.phase !== 'started') {
+        sendJson(res, 409, { error: 'remote-not-managed' })
+        return
+      }
+      if (remoteShutdownScheduled) {
+        sendJson(res, 202, { ok: true })
+        return
+      }
+      remoteShutdownScheduled = true
+      sendJson(res, 202, { ok: true })
+      setTimeout(() => {
+        try {
+          ctx.logger?.warn?.('session-flows: remote DSH Web host shutdown requested from the panel')
+          process.kill(process.pid, 'SIGTERM')
+        } catch (error) {
+          remoteShutdownScheduled = false
+          ctx.logger?.error?.(
+            `session-flows: could not stop the remote DSH Web host: ${error instanceof Error ? error.stack ?? error.message : String(error)}`,
+          )
+        }
+      }, 1000)
+    } catch (error) {
+      remoteShutdownScheduled = false
+      ctx.logger?.error?.(
+        `session-flows: could not handle remote host shutdown: ${error instanceof Error ? error.stack ?? error.message : String(error)}`,
+      )
+      sendJson(res, 500, { error: 'remote-disable-failed' })
     }
   }
 

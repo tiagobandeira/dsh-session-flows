@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ApiError, saveExploreModel } from '../api'
+import { newId } from '../ids'
 import { DiscardSheet } from '../management/Dialogs'
 import { modelSaveErrorText } from './helpers'
 import type { ExploreModel } from './types'
@@ -26,11 +27,11 @@ interface ModelEditorProps {
 }
 
 function newAgent(): EditableAgent {
-  return { key: `agent-${crypto.randomUUID()}`, name: '', role: '', instructions: '', sessionHint: '' }
+  return { key: `agent-${newId()}`, name: '', role: '', instructions: '', sessionHint: '' }
 }
 
 function newStage(): EditableStage {
-  return { key: `stage-${crypto.randomUUID()}`, name: '', owner: '' }
+  return { key: `stage-${newId()}`, name: '', owner: '' }
 }
 
 export function ModelEditor({ model, onBack, onSaved, onAuthExpired }: ModelEditorProps) {

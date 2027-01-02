@@ -24,6 +24,10 @@ current host running. On Windows, after confirmation, it replaces the host with
 an HTTPS instance and opens the new window; the old tab disconnects.
 The warning can remember "don't ask again" in the browser, and on Windows it can
 create a Desktop shortcut that starts the HTTPS host directly next time.
+When the remote HTTPS host is active, the panel offers **Disable remote device**
+instead; after confirmation it stops that host. The PWA can be used in a
+browser over plain HTTP on a private tailnet, but installing it still requires
+HTTPS.
 
 ## Contact chat
 

@@ -38,6 +38,11 @@ analysis that suggests a flow from the user's recent DSH sessions. Native DSH
 tool approvals still stay in DSH Web; the PWA links there. The five original
 design screens are styled from the mock tokens
 (`#161618`, `#f6f6f4`, `#232325`, `#38383c`, `#7aa7ff`, `#22c55e`, `#f5a524`).
+The browser app can also run over plain HTTP on a private Tailscale IP: IDs fall
+back to `crypto.getRandomValues` when `crypto.randomUUID` is not available.
+Installing the PWA, the service worker, and offline use still require HTTPS (or
+localhost); the Settings sheet explains that when opened without a secure
+context.
 
 ## Build
 

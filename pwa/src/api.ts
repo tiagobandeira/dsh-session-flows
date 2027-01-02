@@ -21,6 +21,7 @@ import type {
   ExploreStartResponse,
   ExploreSuggestionsPayload,
 } from './explore/types'
+import { newId } from './ids'
 
 const API = '/api/session-flows'
 
@@ -267,7 +268,7 @@ export async function sendChatMessage(sessionId: string, text: string, flowId: s
     body: JSON.stringify({
       sessionId,
       text,
-      requestId: `session-flows:chat:${crypto.randomUUID()}`,
+      requestId: `session-flows:chat:${newId()}`,
       flowId,
     }),
   })

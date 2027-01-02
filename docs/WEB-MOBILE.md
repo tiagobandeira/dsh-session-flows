@@ -7,6 +7,20 @@ internet.
 
 > Português: [WEB-MOBILE.pt.md](WEB-MOBILE.pt.md)
 
+## Access modes
+
+| Mode | How to open it | Tailscale/HTTPS | Session flows PWA |
+| --- | --- | --- | --- |
+| Local on the PC | `npx @deepseek-ai/dsh web` → `http://127.0.0.1:3080` | Tailscale is not needed | Installable on the PC |
+| HTTP over the tailnet | `npx @deepseek-ai/dsh web --host <Tailscale-IP>` → `http://<IP>:3080` | Tailscale connected; no Serve/HTTPS | Use in the browser; installing and offline use require HTTPS |
+| HTTPS through Tailscale | **Ativar dispositivo remoto** or `start-mobile` | Serve + HTTPS Certificates | Installable |
+
+The plugin and the agent messages run inside the DSH host; Tailscale only
+publishes that host to other devices. Using it only on the PC does not need
+Tailscale. The `/session-flows-app/` route can be opened in a browser in every
+mode; installing it as an app (service worker/offline) requires HTTPS or
+localhost. The table summarizes the paths; details follow.
+
 ## If you already use DSH Web
 
 If you already run DSH Web and can reach it from your devices over HTTPS, you
@@ -46,6 +60,10 @@ tab disconnects. The helper works for a host started from DSH Desktop or from
 npm/Node because it reuses the current launch command. On Linux/macOS the
 dialog shows the commands to run instead of executing them automatically.
 Installing the plugin itself still does not start or restart the host.
+The HTTPS path requires **HTTPS Certificates** in the Tailscale admin console;
+without it Serve fails and the current host keeps running (see below). The
+first HTTPS window may open before its client finishes loading; if it appears
+incomplete, refresh once.
 The action is shown only when the panel is opened at the loopback address; it is
 intentionally hidden on a remotely accessed page, so the host is not restarted
 from a phone.
@@ -56,18 +74,52 @@ with the same profile; the Tailscale Serve configuration must remain in place,
 and the local host must be closed before using it. Clearing site data restores
 the warning.
 
+### Disabling the remote device
+
+When the remote HTTPS host is running, **Ativar dispositivo remoto** is hidden
+and the panel offers **Desativar dispositivo remoto**. After confirmation, that
+DSH Web host is stopped; the current tab and connected devices lose access.
+Tailscale Serve stays configured, but with no host behind it. To use DSH locally
+again, start the local host (for example, `npx @deepseek-ai/dsh web`). The button
+appears on the remote HTTPS host started by this flow (including from the
+Desktop shortcut).
+
 ## Requirements
 
 - DeepSeek Harness `0.3.0-rc.2` or `0.4.0-rc.2` (the Desktop installation on
   Windows is needed only by the optional helper).
-- Tailscale installed and connected on the PC, with MagicDNS.
+- For remote access: Tailscale installed and connected on the PC and phone, with
+  MagicDNS.
+- For the plugin's HTTPS path and for installing the PWA on the phone:
+  **HTTPS Certificates** enabled in the Tailscale admin console (DNS).
 - The plugin installed in the `web` profile (the Web profile for the phone is
   not the same as the Desktop profile).
 - DeepSeek account signed in to DSH, with a model from the account route
   selected for the agent sessions.
+- Local use on the PC needs neither Tailscale nor HTTPS.
+
+The DSH Web host uses the Node version required by the installed DSH. In DSH
+`0.4.0-rc.2`, `engines.node` is `^24.22.3 || >=26.13.1`.
 
 The scripts in [`scripts/windows`](../scripts/windows/) are a Windows shortcut.
 On Linux/macOS, use the manual commands at the end.
+
+## Enabling HTTPS in Tailscale
+
+**Ativar dispositivo remoto** (and the helper's HTTPS path) uses **Tailscale
+Serve**. The tailnet must have **HTTPS Certificates** enabled:
+
+1. Open the Tailscale admin console. On Windows, right-click the Tailscale tray
+   icon, open the profile/account menu, and choose the admin console; you can
+   also open the Tailscale admin site in a browser.
+2. Sign in and go to **DNS → HTTPS Certificates**.
+3. Enable it and wait a few seconds.
+
+Without it, `tailscale serve` fails, the button reports an error, and the
+current host keeps running. `start-mobile` can fall back to HTTP over the
+tailnet, but installing the PWA still requires HTTPS. See the official
+[Enabling HTTPS](https://tailscale.com/docs/how-to/set-up-https-certificates)
+documentation.
 
 ## Security: two different layers
 
@@ -91,7 +143,9 @@ your router.
    this repository folder).
 2. Close DeepSeek Harness Desktop completely, including the tray icon. The
    Desktop and Web hosts must not operate the same sessions at the same time.
-3. Connect Tailscale on the PC.
+3. Connect Tailscale on the PC. For the HTTPS path, enable HTTPS Certificates in
+   the admin console (see above); without it, `start-mobile` can fall back to
+   HTTP over the tailnet.
 4. Run [`scripts/windows/start-mobile.cmd`](../scripts/windows/start-mobile.cmd).
    It:
    - starts the Web host with `--profile web` on `127.0.0.1:3080`;
@@ -118,17 +172,36 @@ your router.
    requests** on the PC).
 7. To stop, run [`scripts/windows/stop-mobile.cmd`](../scripts/windows/stop-mobile.cmd).
    To restart, run `restart-mobile.cmd`.
+   The host opened by **Ativar dispositivo remoto** can also be stopped with
+   **Desativar dispositivo remoto** in the HTTPS panel.
 
 The script uses `start-mobile.ps1` and `tailscale-serve.ps1` in the same folder;
 keep the files together.
 
-### LAN and HTTP modes
+### HTTP modes (no TLS)
 
 - `start-mobile.cmd -AllowLan` listens over plain HTTP on the LAN. Use it only
   on a trusted network.
-- `start-mobile.cmd -NoHttps` tries the HTTP fallback over the Tailscale IP.
-  Tailscale still encrypts the traffic, but a complete PWA install needs HTTPS.
-- The recommended path is the default: Tailscale Serve + HTTPS + pairing.
+- `start-mobile.cmd -NoHttps` uses HTTP over the Tailscale IP. Tailscale still
+  encrypts the traffic, but there is no TLS between the browser and DSH.
+- For a host started manually with `npx`, use the tailnet IP as the listen
+  address:
+
+  ```powershell
+  tailscale ip -4
+  npx @deepseek-ai/dsh web --host <Tailscale-IP> --port 3080
+  ```
+
+  Open `http://<Tailscale-IP>:3080` on the PC and on a phone connected to the
+  same tailnet. DSH, the panel, and the `/session-flows-app/` route work in the
+  browser. Installing the PWA, using a service worker, and offline use still
+  require HTTPS (or localhost).
+- **Ativar dispositivo remoto** does not apply to this host; it is the handoff
+  from a localhost host to HTTPS. On the remote HTTPS host, use **Desativar
+  dispositivo remoto** to stop it.
+- Traffic stays inside the tailnet; do not use Tailscale Funnel or expose that
+  port outside it. The recommended path for installing the PWA on the phone is
+  still the default: Tailscale Serve + HTTPS + pairing.
 
 ## What the script does under the hood
 
@@ -184,12 +257,17 @@ DSH installation's Web host command with the same flags and run
 | Symptom | What to check |
 |---|---|
 | “Tailscale is not connected” | Connect the Tailscale client on the PC and try again. |
-| Port in use | Run `stop-mobile.cmd` first; the script reports the PID. |
+| Port in use | Stop the current host first: use **Desativar dispositivo remoto** in the HTTPS panel or run `stop-mobile.cmd`; the script reports the PID. |
 | “Close DeepSeek Harness completely” | Close the Desktop app and the tray icon. |
 | QR does not work | Open the Web UI on the PC, go to **Settings → Remote connection**, and generate/approve the pairing. |
 | “Enable remote device” says Tailscale is missing/not connected | Install and connect Tailscale on the PC and phone, confirm MagicDNS, and try again. The current host was not restarted. |
+| “Ativar dispositivo remoto” does not appear | Expected outside loopback, including in the PWA and on the remote HTTPS host. On the remote host use **Desativar dispositivo remoto**; to activate from a local host, use 127.0.0.1. |
+| “Não foi possível configurar o Tailscale Serve” / “Could not configure Tailscale Serve” | Confirm Tailscale is connected, MagicDNS is available, **HTTPS Certificates** is enabled in the admin console (DNS), and accept the UAC prompt. The current host keeps running. |
 | The local tab disconnects after activating the remote device | Expected: the action replaces the host with a new HTTPS instance. Use the new window that opens. |
-| PWA will not install | The PWA needs HTTPS; use Tailscale Serve, not `-NoHttps`/`-AllowLan`. |
+| The first HTTPS window opens incomplete | Refresh once; the client may open before its modules finish loading. |
+| The remote host has no terminal | Use **Desativar dispositivo remoto** in the HTTPS panel, or `stop-mobile.cmd`/stop the process listening on port 3080. |
+| PWA will not install over tailnet HTTP | Installation, service worker, and offline use require HTTPS (or localhost). DSH, the panel, and the PWA opened in a browser work in that mode. |
+| PWA will not install | It needs HTTPS; use Tailscale Serve/HTTPS, not `-NoHttps`/`-AllowLan`. |
 | Installed app opens the root/Forbidden | Install from `/session-flows-app/`; the DSH Web root is a different PWA. Confirm the 3098 edge proxy on 443. |
 | Android app still shows 403 on 443 | DSH rejects navigation with `Sec-Fetch-Site: cross-site`; `start-mobile` must use the 3098 edge proxy on 443 and the Host must reload the plugin. |
 | Installed app keeps losing its session | Pair inside the app; browser and installed-app cookies are separate. |

@@ -1,4 +1,5 @@
 import { ApiError } from '../api'
+import { newId } from '../ids'
 import type { Catalog, Flow, FlowFileError, GeneratedFlow } from '../types'
 import type {
   CatalogLookup,
@@ -16,7 +17,7 @@ const MAX_INSTRUCTIONS_LENGTH = 100_000
 
 export function newContactDraft(): ContactDraft {
   return {
-    key: `contact-${crypto.randomUUID()}`,
+    key: `contact-${newId()}`,
     name: '',
     role: '',
     instructions: '',
@@ -51,7 +52,7 @@ export function draftFromGeneratedFlow(flow: GeneratedFlow): FlowDraft {
     name: flow.name,
     instructions: flow.instructions,
     contacts: flow.agents.map(agent => ({
-      key: `contact-${crypto.randomUUID()}`,
+      key: `contact-${newId()}`,
       name: agent.name,
       role: agent.role ?? '',
       instructions: agent.instructions ?? '',
@@ -378,7 +379,7 @@ export function contactCopyCandidates(flows: Flow[], editingFlowId: string | nul
         key: `${flow.id}:${index}`,
         flowName: flow.name,
         contact: {
-          key: `contact-${crypto.randomUUID()}`,
+          key: `contact-${newId()}`,
           name: agent.name,
           role: agent.role ?? '',
           instructions: agent.instructions ?? '',

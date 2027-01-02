@@ -26,6 +26,9 @@ host atual rodando. No Windows, depois da confirmação, substitui o host por um
 instância HTTPS e abre a nova janela; a aba antiga desconecta.
 O aviso pode lembrar "não perguntar novamente" no navegador e, no Windows, criar
 um atalho no Desktop que inicia o host HTTPS direto na próxima vez.
+Quando o host HTTPS remoto está ativo, o painel oferece **Desativar dispositivo
+remoto**; ao confirmar, ele encerra esse host. A PWA pode ser usada no navegador
+por HTTP em uma tailnet privada, mas instalar continua exigindo HTTPS.
 
 ## Chat do contato
 

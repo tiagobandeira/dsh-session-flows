@@ -63,6 +63,9 @@ modelo configurado no DSH; os agentes continuam usando o modelo de cada sessão.
 
 Requisitos: DeepSeek Harness `0.3.0-rc.2` ou `0.4.0-rc.2`. O plugin mantém a
 compatibilidade do diretório do workspace para as duas linhas.
+O host DSH Web precisa rodar em uma versão de Node aceita pelo DSH instalado.
+No DSH `0.4.0-rc.2`, `engines.node` é `^24.22.3 || >=26.13.1`. Um Node fora da
+faixa pode fazer `npx @deepseek-ai/dsh web` falhar ao resolver o pacote.
 
 ```bash
 git clone https://github.com/tiagobandeira/dsh-session-flows.git
@@ -98,15 +101,22 @@ HTTPS e desconecta a aba antiga. Se o Tailscale não estiver instalado ou
 conectado, o diálogo avisa e leva ao tutorial sem reiniciar nada. No Linux/macOS
 o diálogo mostra os comandos. Você não precisa abrir a pasta do plugin nem
 rodar `start-mobile`; essa ação é separada da instalação do plugin.
+O caminho HTTPS também exige **HTTPS Certificates** ativado no admin do Tailscale
+(DNS); sem isso o Serve falha e o host atual continua rodando.
 A ação aparece quando o painel é aberto no endereço de loopback (por exemplo
 `http://127.0.0.1:3080`); ela fica intencionalmente oculta numa página acessada
-remotamente.
+remotamente. No host HTTPS remoto, o painel oferece **Desativar dispositivo
+remoto**; ao confirmar, ele encerra esse host e o Tailscale Serve continua
+configurado.
 No diálogo de confirmação, **Não perguntar novamente** guarda a escolha neste
 navegador: as ativações seguintes pulam o aviso quando o Tailscale está pronto.
 **Criar atalho no Desktop** (Windows) cria um atalho que inicia o host HTTPS
 direto com o mesmo perfil; o Tailscale Serve precisa continuar configurado, e o
 host local deve estar fechado antes de usar o atalho. Limpar os dados do site no
 navegador restaura o aviso.
+A PWA autônoma do Session flows pode ser usada no navegador por HTTP na tailnet;
+instalar e usar offline continuam exigindo HTTPS (ou localhost). O uso local não
+precisa de Tailscale.
 
 ## Uso rápido
 

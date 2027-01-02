@@ -40,6 +40,7 @@ interface SettingsSheetProps {
 }
 
 export function SettingsSheet({ installed, canInstall, onInstall, onClose }: SettingsSheetProps) {
+  const secure = typeof window === 'undefined' || window.isSecureContext !== false
   return (
     <Sheet title="Configurações" onClose={onClose}>
       <div className="settings-block">
@@ -49,7 +50,9 @@ export function SettingsSheet({ installed, canInstall, onInstall, onClose }: Set
             ? 'Este app está instalado e mantém a própria sessão do DSH.'
             : canInstall
               ? 'Instale o Session flows para abrir em janela própria.'
-              : 'Use o menu do navegador para instalar o app.'}
+              : secure
+                ? 'Use o menu do navegador para instalar o app.'
+                : 'Este endereço está em HTTP. O app funciona no navegador, mas instalar e usar offline exige HTTPS.'}
         </p>
         {!installed && canInstall ? (
           <button type="button" className="button-primary sheet-button" onClick={onInstall}>Instalar aplicativo</button>

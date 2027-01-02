@@ -61,6 +61,9 @@ configured in DSH; agents keep using each session's own model.
 
 Requires DeepSeek Harness `0.3.0-rc.2` or `0.4.0-rc.2`. The plugin keeps the
 workspace-directory compatibility for both lines.
+The DSH Web host must run on a Node version accepted by the installed DSH. For
+DSH `0.4.0-rc.2`, `engines.node` is `^24.22.3 || >=26.13.1`. An unsupported
+Node can make `npx @deepseek-ai/dsh web` fail while resolving the package.
 
 ```bash
 git clone https://github.com/tiagobandeira/dsh-session-flows.git
@@ -94,18 +97,26 @@ in the same panel. With Tailscale connected, Windows replaces the
 current host with a new HTTPS instance after confirmation, opens the new HTTPS
 window, and disconnects the old tab. If Tailscale is missing or not connected,
 the dialog reports that and links to the tutorial without restarting anything.
+The HTTPS path also requires **HTTPS Certificates** to be enabled in the
+Tailscale admin console (DNS); otherwise Serve fails and the current host stays
+running.
 On Linux/macOS the dialog shows the commands instead. You do not need to open
 the plugin folder or run `start-mobile` for this; the action is separate from
 installing the plugin.
 The action is offered when the panel is opened at the loopback address (for
 example `http://127.0.0.1:3080`); it is intentionally hidden on a remotely
-accessed page.
+accessed page. The remote HTTPS host offers **Disable remote device** instead:
+it stops that host after confirmation, while the Tailscale Serve configuration
+stays in place.
 In the confirmation dialog, **Don't ask again** stores the choice in this
 browser: later activations skip the warning when Tailscale is ready. **Create a
 Desktop shortcut** (Windows) creates a shortcut that starts the HTTPS host
 directly with the same profile; the Tailscale Serve configuration must remain
 in place, and the local host must be closed before using the shortcut. Clearing
 the browser's site data restores the warning.
+The standalone Session flows PWA can be used in a browser over plain HTTP on a
+private tailnet; installing it still requires HTTPS (or localhost). Local use
+does not require Tailscale.
 
 ## Quick start
 

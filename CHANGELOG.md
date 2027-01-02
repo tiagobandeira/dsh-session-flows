@@ -30,6 +30,10 @@ All notable changes to Session flows are documented here. The format follows
 - Flow catalogs, flow resolution, session bindings, agent targets, and
   exploration candidates all use the same compatibility helper.
 - The plugin version is now `0.2.0`.
+- The Web and mobile tutorial now separates local, tailnet HTTP, and tailnet
+  HTTPS access, explains how to enable HTTPS Certificates in Tailscale, and
+  documents the remote-disable flow and the PWA's HTTPS-only installation/offline
+  limits.
 
 ### Fixed
 
@@ -43,6 +47,13 @@ All notable changes to Session flows are documented here. The format follows
   older helper writes a UTF-8 BOM. The helper writes the result without a BOM,
   and failure to remove the legacy 8443 handler no longer hides a successful
   Serve configuration.
+- The standalone PWA now opens and works over plain HTTP on a private tailnet:
+  IDs use `crypto.getRandomValues` when the secure-context-only
+  `crypto.randomUUID` is unavailable. Installation, service worker, and offline
+  use still require HTTPS or localhost.
+- A remote HTTPS host now offers **Disable remote device**. It confirms, stops
+  that DSH Web host, and leaves Tailscale Serve configured for the next
+  activation or shortcut. No elevated stop script is needed for this action.
 
 ## [0.1.0]
 
