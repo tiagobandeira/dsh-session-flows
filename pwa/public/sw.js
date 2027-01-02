@@ -1,4 +1,4 @@
-const CACHE = 'session-flows-shell-v7'
+const CACHE = 'session-flows-shell-v8'
 const SCOPE = '/session-flows-app/'
 const SHELL = [
   `${SCOPE}`,
@@ -55,7 +55,18 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request)
+        // Re-fetch the page as a fresh same-origin request instead of reusing
+        // the navigation Request. Android can mark that navigation (and the
+        // browser's re-issue of it from here) as Sec-Fetch-Site: cross-site,
+        // which DSH rejects with 403 before the PWA shell can load. A fresh
+        // request is same-origin and does not carry that marker.
+        const response = await fetch(request.url, {
+          method: 'GET',
+          headers: { Accept: 'text/html,application/xhtml+xml' },
+          credentials: 'same-origin',
+          cache: 'no-cache',
+          redirect: 'follow',
+        })
         if (response.ok) {
           const cache = await caches.open(CACHE)
           await cache.put(`${SCOPE}`, response.clone())

@@ -324,7 +324,8 @@ DSH installation's Web host command with the same flags and run
 | PWA will not install over tailnet HTTP | Installation, service worker, and offline use require HTTPS (or localhost). DSH, the panel, and the PWA opened in a browser work in that mode. |
 | PWA will not install | It needs HTTPS; use Tailscale Serve/HTTPS, not `-NoHttps`/`-AllowLan`. |
 | Installed app opens the root/Forbidden | Install from `/session-flows-app/`; the DSH Web root is a different PWA. Confirm the 3098 edge proxy on 443. |
-| Android app still shows 403 on 443 | DSH rejects navigation with `Sec-Fetch-Site: cross-site`; `start-mobile` must use the 3098 edge proxy on 443 and the Host must reload the plugin. |
+| Android app still shows 403 on 443 | DSH rejects navigation with `Sec-Fetch-Site: cross-site`. Get the updated plugin, restart the Host Web, and confirm Tailscale Serve on 443 points to the 3098 edge proxy. |
+| Refresh inside the installed PWA shows Forbidden | A service-worker navigation is re-issued with `Sec-Fetch-Dest: empty` and can keep `Sec-Fetch-Site: cross-site`, which older proxies did not normalize. Update the plugin and restart the Host Web; then reload the PWA once so service worker v8 is installed. If the app is stuck on the 403 page, clear Chrome's app cache once (cookies/pairing are kept). |
 | Installed app keeps losing its session | Pair inside the app; browser and installed-app cookies are separate. |
 | Model fails with credentials | Select an account route or configure the API key in DSH. |
 | Plugin does not appear | Confirm it is installed and enabled in the `web` profile; open **Session flows**. |
