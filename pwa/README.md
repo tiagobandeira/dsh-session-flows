@@ -4,6 +4,9 @@ The mobile companion is served by the plugin at `/session-flows-app/`. It is a
 React + TypeScript + Vite app built from `src/` and the prototypes in
 [`design/`](design/). The old viability bootstrap was replaced by the final
 screens.
+The PWA is mobile-first. It also opens in a desktop browser, but its layout is
+still the mobile layout; a PC-specific layout is not part of this release. The
+plugin panel inside DSH remains the full desktop experience.
 
 ## Screens
 

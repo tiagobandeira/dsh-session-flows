@@ -146,6 +146,10 @@ subir um host Web separado no cenário “Desktop primeiro”. Use **Abrir PWA**
 plugin. O `restart-mobile` reinicia esse host de propósito e interrompe as
 sessões Web atuais.
 
+A **PWA do Session flows** é um companheiro mobile-first servido pelo plugin em
+`/session-flows-app/`. Ela também abre no navegador do PC, mas o layout continua
+sendo o mobile; um layout específico para PC fica para depois.
+
 ## Segurança
 
 - O plugin não aprova ações por conta própria: um `session_flow_action` precisa
@@ -205,18 +209,24 @@ Forks para uso pessoal ou empresarial são permitidos sob MIT. Leia
 
 ## Capturas
 
-As capturas usam os fluxos de exemplo do desenvolvimento. A interface segue o
-locale do DSH: inglês no desktop, português no celular.
+As capturas usam os fluxos de exemplo do desenvolvimento. A imagem do desktop
+mostra o painel do plugin dentro do DSH. As imagens do celular mostram a PWA do
+Session flows, um companheiro mobile-first; ela também abre no navegador do PC,
+mas mantém o layout mobile. A interface da PWA está em português.
 
 ### Desktop
 
 <img src="docs/images/session-flows-desktop.png" alt="Session flows no desktop: contatos, abas de sessão e conversa">
 
-### Celular
+### Celular (PWA)
 
-| Contatos | Chat do contato |
+| Conversas | Chat do contato |
 | --- | --- |
-| <img src="docs/images/session-flows-mobile-contacts.jpg" width="280" alt="Contatos do Session flows no celular"> | <img src="docs/images/session-flows-mobile-chat.jpg" width="280" alt="Chat do contato no celular"> |
+| <img src="docs/images/session-flows-mobile-contacts.jpg" width="280" alt="PWA do Session flows: lista de conversas no celular"> | <img src="docs/images/session-flows-mobile-chat.jpg" width="280" alt="PWA do Session flows: chat do contato no celular"> |
+
+| Grupo | Explorar |
+| --- | --- |
+| <img src="docs/images/session-flows-mobile-group.jpg" width="280" alt="PWA do Session flows: atividade do grupo no celular"> | <img src="docs/images/session-flows-mobile-explore.jpg" width="280" alt="PWA do Session flows: modelos do Explorar no celular"> |
 
 ## Licença
 

@@ -146,6 +146,10 @@ a separate Web host for the Desktop-first setup. Use **Abrir PWA** in the
 plugin. `restart-mobile` intentionally restarts that host and interrupts its
 current Web sessions.
 
+The installable **Session flows PWA** is a mobile-first companion served by the
+plugin at `/session-flows-app/`. It can also be opened in a desktop browser, but
+the layout remains the mobile layout; a dedicated PC layout is future work.
+
 ## Security
 
 - The plugin does not approve actions on its own: a `session_flow_action`
@@ -205,17 +209,23 @@ accepted work. Forks for personal or company use are fine under MIT. Read
 ## Screenshots
 
 The screenshot data comes from the example flows used during development. The
-interface follows DSH's locale: English on desktop, Portuguese on mobile.
+desktop image shows the plugin panel inside DSH. The mobile images show the
+Session flows PWA, a mobile-first companion; it can also be opened in a desktop
+browser, but still uses the mobile layout. The PWA UI is in Portuguese.
 
 ### Desktop
 
 <img src="docs/images/session-flows-desktop.png" alt="Session flows desktop: contacts, session tabs, and conversation">
 
-### Mobile
+### Mobile (PWA)
 
-| Contacts | Contact chat |
+| Conversations | Contact chat |
 | --- | --- |
-| <img src="docs/images/session-flows-mobile-contacts.jpg" width="280" alt="Session flows contacts on mobile"> | <img src="docs/images/session-flows-mobile-chat.jpg" width="280" alt="Session flows contact chat on mobile"> |
+| <img src="docs/images/session-flows-mobile-contacts.jpg" width="280" alt="Session flows PWA: conversations list on mobile"> | <img src="docs/images/session-flows-mobile-chat.jpg" width="280" alt="Session flows PWA: contact chat on mobile"> |
+
+| Group | Explore |
+| --- | --- |
+| <img src="docs/images/session-flows-mobile-group.jpg" width="280" alt="Session flows PWA: group activity on mobile"> | <img src="docs/images/session-flows-mobile-explore.jpg" width="280" alt="Session flows PWA: Explore models on mobile"> |
 
 ## License
 
