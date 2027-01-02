@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-session-flows",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Cross-session workflow panel for DeepSeek Harness.",
   "license": "MIT",
@@ -19,7 +19,10 @@
     "url": "https://github.com/tiagobandeira/dsh-session-flows/issues"
   },
   "engines": {
-    "dsh": "^0.3.0-rc.2"
+    "dsh": "^0.3.0-rc.2 || ^0.4.0-rc.2"
+  },
+  "scripts": {
+    "test": "node --test --test-isolation=none test/workspace-compat.test.mjs test/remote-serve.test.mjs test/pwa-ids.test.mjs"
   },
   "type": "module",
   "main": "./index.js",
@@ -31,12 +34,15 @@
   },
   "files": [
     "index.js",
+    "edge-proxy.js",
     "client.js",
     "lib",
     "examples",
     "cordis.patch.yml",
+    "CHANGELOG.md",
     "docs",
     "scripts",
+    "pwa/dist",
     "locale",
     "icon.svg"
   ],

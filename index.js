@@ -1,10 +1,25 @@
 /** Host half of the session-flow panel: reads workflow definitions and their Session metadata. */
 
-import { loadFlows, saveFlow } from './lib/flows.js'
+import { readFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { deleteFlow, loadFlows, saveFlow } from './lib/flows.js'
 import { collectFlowMemberships } from './lib/bindings.js'
 import { createActiveFlowStore } from './lib/active-flow.js'
 import { createFlowSession, listFlowCatalog } from './lib/flow-admin.js'
 import { generateFlowProposal } from './lib/ai-flow.js'
+import { createModelStore } from './lib/models.js'
+import { createExploreStore, generateExploreSuggestion } from './lib/explore.js'
+import { createPwaQrSvg } from './lib/pwa-qr.js'
+import {
+  buildManualRemoteActivation,
+  detectTailscale,
+  isRemoteActivationActive,
+  readRemoteActivationState,
+  startRemoteActivation,
+} from './lib/remote-activation.js'
 import {
   isManagedFlowMessage,
   MAX_MESSAGE_LENGTH,
@@ -20,13 +35,44 @@ import { ACTION_TOOL, ASK_TOOL, createFlowToolManager, SEND_TOOL } from './lib/a
 import { createFlowPromptManager } from './lib/prompts.js'
 import { resolveFlowSessions } from './lib/resolve.js'
 import { ensureFlowsDirectory, resolveFlowsDirectory } from './lib/storage.js'
+import { startDshEdgeProxy } from './edge-proxy.js'
 
 const ROUTE = '/api/session-flows'
+const PWA_ROUTE = '/session-flows-app'
+const PWA_STATUS_PATH = `${ROUTE}/pwa-status`
+const PWA_QR_PATH = `${ROUTE}/pwa-qr`
+const REMOTE_STATUS_PATH = `${ROUTE}/remote-status`
+const REMOTE_ACTIVATE_PATH = `${ROUTE}/remote-activate`
+const REMOTE_DISABLE_PATH = `${ROUTE}/remote-disable`
+const PWA_DIRECTORY = path.resolve(fileURLToPath(new URL('./pwa/dist/', import.meta.url)))
+const PWA_CONTENT_TYPES = new Map([
+  ['.html', 'text/html; charset=utf-8'],
+  ['.css', 'text/css; charset=utf-8'],
+  ['.js', 'text/javascript; charset=utf-8'],
+  ['.webmanifest', 'application/manifest+json; charset=utf-8'],
+  ['.json', 'application/json; charset=utf-8'],
+  ['.png', 'image/png'],
+  ['.svg', 'image/svg+xml'],
+  ['.ico', 'image/x-icon'],
+  ['.woff2', 'font/woff2'],
+])
+const PWA_SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+}
 const EVENTS_PATH = `${ROUTE}/events`
 const CONVERSATION_PATH = `${ROUTE}/conversation`
 const FLOWS_PATH = `${ROUTE}/flows`
+const DELETE_FLOW_PATH = `${ROUTE}/flows/delete`
 const SESSIONS_PATH = `${ROUTE}/sessions`
 const GENERATE_PATH = `${ROUTE}/generate`
+const MODELS_PATH = `${ROUTE}/models`
+const EXPLORE_PATH = `${ROUTE}/explore`
+const EXPLORE_JOB_PATH = `${ROUTE}/explore/job`
+const EXPLORE_CANCEL_PATH = `${ROUTE}/explore/cancel`
+const EXPLORE_DISCARD_PATH = `${ROUTE}/explore/discard`
 const ACTIONS_DECIDE_PATH = `${ROUTE}/actions/decide`
 const CATALOG_PATH = `${ROUTE}/catalog`
 const ACTIVITY_PATH = `${ROUTE}/activity`
@@ -39,12 +85,19 @@ const CONVERSATION_EVENTS = new Set(['user/message', 'assistant/message', 'sessi
 const INBOX_EVENTS = ['agent/inbox/inserted', 'agent/inbox/claimed', 'agent/inbox/discarded']
 const INSTRUCTIONS_ACTION = 'save-instructions'
 const SAVE_FLOW_ACTION = 'save-flow'
+const DELETE_FLOW_ACTION = 'delete-flow'
 const CREATE_SESSION_ACTION = 'create-session'
 const GENERATE_ACTION = 'generate-flow'
+const SAVE_MODEL_ACTION = 'save-model'
+const EXPLORE_ACTION = 'explore'
+const CANCEL_EXPLORE_ACTION = 'cancel-explore'
+const DISCARD_SUGGESTION_ACTION = 'discard-suggestion'
 const DECIDE_ACTION = 'decide-action'
 const CHAT_ACTION = 'send-chat-message'
 const CANCEL_ACTION = 'cancel-queued-message'
 const READ_NOTIFICATIONS_ACTION = 'read-notifications'
+const ACTIVATE_REMOTE_ACTION = 'activate-remote-device'
+const DISABLE_REMOTE_ACTION = 'disable-remote-device'
 const CHAT_REQUEST_PREFIX = 'session-flows:chat:'
 const MAX_INSTRUCTIONS_BODY_BYTES = 1024 * 1024
 const MAX_CHAT_BODY_BYTES = 256 * 1024
@@ -53,19 +106,28 @@ const MAX_NOTIFICATIONS_BODY_BYTES = 16 * 1024
 const MAX_FLOW_BODY_BYTES = 1024 * 1024
 const MAX_SESSION_BODY_BYTES = 16 * 1024
 const MAX_GENERATE_BODY_BYTES = 2 * 1024 * 1024
+const MAX_MODEL_BODY_BYTES = 512 * 1024
+const MAX_EXPLORE_BODY_BYTES = 16 * 1024
 const MAX_ACTION_BODY_BYTES = 8 * 1024
 const POST_PATHS = new Set([
   INSTRUCTIONS_PATH,
   FLOWS_PATH,
+  DELETE_FLOW_PATH,
   SESSIONS_PATH,
   GENERATE_PATH,
+  MODELS_PATH,
+  EXPLORE_PATH,
+  EXPLORE_CANCEL_PATH,
+  EXPLORE_DISCARD_PATH,
   ACTIONS_DECIDE_PATH,
   PROMPT_PATH,
   QUEUE_PATH,
   NOTIFICATIONS_READ_PATH,
+  REMOTE_ACTIVATE_PATH,
+  REMOTE_DISABLE_PATH,
 ])
 
-export const inject = ['agents', 'sessionController', 'sessionQuery', 'webServer', 'workspaceRegistry']
+export const inject = ['agents', 'connection', 'sessionController', 'sessionQuery', 'webServer', 'workspaceRegistry']
 
 /**
  * @param {import('@deepseek-ai/cordis').Context} ctx
@@ -84,6 +146,11 @@ export function apply(ctx, config) {
   const statusRefreshing = new Set()
   const statusRefreshTimers = new Map()
   const activeFlow = createActiveFlowStore()
+  let edgeProxyServer = null
+  let remoteShutdownScheduled = false
+  const modelStore = createModelStore({ flowsDirectory, ctx })
+  const exploreStore = createExploreStore({ flowsDirectory, ctx })
+  const exploreJobs = new Map()
 
   const promptManager = createFlowPromptManager({ ctx, flowsDirectory, activeFlow })
   const notifications = createFlowNotificationStore({
@@ -322,12 +389,32 @@ export function apply(ctx, config) {
         await handleSaveFlow(req, res)
         return
       }
+      if (url.pathname === DELETE_FLOW_PATH && req.method === 'POST') {
+        await handleDeleteFlow(req, res)
+        return
+      }
       if (url.pathname === SESSIONS_PATH && req.method === 'POST') {
         await handleCreateSession(req, res)
         return
       }
       if (url.pathname === GENERATE_PATH && req.method === 'POST') {
         await handleGenerateFlow(req, res)
+        return
+      }
+      if (url.pathname === MODELS_PATH && req.method === 'POST') {
+        await handleSaveModel(req, res)
+        return
+      }
+      if (url.pathname === EXPLORE_PATH && req.method === 'POST') {
+        await handleStartExplore(req, res)
+        return
+      }
+      if (url.pathname === EXPLORE_CANCEL_PATH && req.method === 'POST') {
+        await handleCancelExplore(req, res)
+        return
+      }
+      if (url.pathname === EXPLORE_DISCARD_PATH && req.method === 'POST') {
+        await handleDiscardSuggestion(req, res)
         return
       }
       if (url.pathname === ACTIONS_DECIDE_PATH && req.method === 'POST') {
@@ -344,6 +431,14 @@ export function apply(ctx, config) {
       }
       if (url.pathname === QUEUE_PATH && req.method === 'POST') {
         await handleCancelQueuedMessage(req, res)
+        return
+      }
+      if (url.pathname === REMOTE_ACTIVATE_PATH && req.method === 'POST') {
+        await handleRemoteActivate(req, res)
+        return
+      }
+      if (url.pathname === REMOTE_DISABLE_PATH && req.method === 'POST') {
+        await handleRemoteDisable(req, res)
         return
       }
       if (req.method !== 'GET') {
@@ -421,6 +516,46 @@ export function apply(ctx, config) {
         return
       }
 
+      if (url.pathname === MODELS_PATH) {
+        try {
+          await directoryReady
+          const payload = await modelStore.list()
+          sendJson(res, 200, payload)
+        } catch (error) {
+          ctx.logger?.error?.(`session-flows: could not list the models: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+          sendJson(res, 500, { error: 'models-list-failed' })
+        }
+        return
+      }
+
+      if (url.pathname === EXPLORE_PATH) {
+        try {
+          await directoryReady
+          sendJson(res, 200, { suggestions: await exploreStore.list() })
+        } catch (error) {
+          ctx.logger?.error?.(`session-flows: could not list the exploration suggestions: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+          sendJson(res, 500, { error: 'explore-list-failed' })
+        }
+        return
+      }
+
+      if (url.pathname === EXPLORE_JOB_PATH) {
+        const jobId = url.searchParams.get('jobId') ?? ''
+        const job = exploreJobs.get(jobId)
+        if (job === undefined) {
+          sendJson(res, 404, { error: 'explore-job-not-found' })
+          return
+        }
+        sendJson(res, 200, {
+          jobId: job.id,
+          status: job.status,
+          stage: job.stage,
+          suggestionId: job.suggestionId,
+          error: job.error,
+        })
+        return
+      }
+
       if (url.pathname === ACTIVITY_PATH) {
         try {
           await directoryReady
@@ -448,9 +583,202 @@ export function apply(ctx, config) {
         return
       }
 
+      if (url.pathname === REMOTE_STATUS_PATH) {
+        await handleRemoteStatus(res)
+        return
+      }
+
+      if (url.pathname === PWA_STATUS_PATH) {
+        sendJson(res, 200, pwaStatus())
+        return
+      }
+
+      if (url.pathname === PWA_QR_PATH) {
+        try {
+          const svg = createPwaQrSvg(url.searchParams.get('url') ?? '')
+          res.writeHead(200, {
+            'Content-Type': 'image/svg+xml; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+          })
+          res.end(svg)
+        } catch (error) {
+          sendJson(res, Number.isInteger(error?.status) ? error.status : 400, {
+            error: typeof error?.code === 'string' ? error.code : 'pwa-qr-failed',
+          })
+        }
+        return
+      }
+
       sendJson(res, 404, { error: 'not-found' })
     },
   }), 'session-flows: route')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'prefix',
+    path: PWA_ROUTE,
+    auth: 'anonymous',
+    handler: servePwa,
+  }), 'session-flows: serve the PWA')
+
+  function pwaStatus() {
+    const raw = typeof process.env.DSH_WEB_URL === 'string' ? process.env.DSH_WEB_URL.trim() : ''
+    let publicUrl = null
+    if (raw !== '') {
+      try {
+        const parsed = new URL(raw)
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') publicUrl = parsed.href
+      } catch {
+        publicUrl = null
+      }
+    }
+    const profile = typeof process.env.DSH_PROFILE === 'string' ? process.env.DSH_PROFILE : null
+    return {
+      route: `${PWA_ROUTE}/`,
+      profile,
+      desktop: profile === 'desktop',
+      publicUrl,
+      edgeProxy: {
+        port: Number(process.env.DSH_SESSION_FLOWS_EDGE_PORT ?? 3098),
+        running: edgeProxyServer?.listening === true,
+      },
+    }
+  }
+
+  function remoteAlreadyActive() {
+    // DSH_WEB_URL falls back to the listener origin on a local-only host, so
+    // it is not evidence of remote readiness. The connection service is the
+    // authority on whether a non-loopback trusted host was admitted at boot.
+    return ctx.connection?.allowsRemoteAuthorities === true
+  }
+
+  async function handleRemoteStatus(res) {
+    const base = pwaStatus()
+    const activation = await readRemoteActivationState(flowsDirectory)
+    const activationActive = isRemoteActivationActive(activation)
+    const alreadyRemote = remoteAlreadyActive()
+    const tailscale = activationActive || alreadyRemote ? null : await detectTailscale()
+    sendJson(res, 200, {
+      host: {
+        origin: ctx.webServer.getOrigin(),
+        publicUrl: base.publicUrl,
+        profile: base.profile,
+        desktop: base.desktop,
+      },
+      alreadyRemote,
+      canDisableRemote: alreadyRemote && activation?.phase === 'started',
+      platform: process.platform,
+      canAutoActivate: process.platform === 'win32',
+      tailscale,
+      activation,
+      manual: process.platform === 'win32'
+        ? null
+        : buildManualRemoteActivation({
+          tailscale,
+          edgePort: Number(process.env.DSH_SESSION_FLOWS_EDGE_PORT ?? 3098),
+        }),
+    })
+  }
+
+  async function handleRemoteActivate(req, res) {
+    if (!requireAction(req, res, ACTIVATE_REMOTE_ACTION)) return
+    try {
+      if (remoteAlreadyActive()) {
+        sendJson(res, 409, { error: 'already-remote' })
+        return
+      }
+      if (process.platform !== 'win32') {
+        sendJson(res, 409, { error: 'manual-only' })
+        return
+      }
+      if (pwaStatus().desktop) {
+        sendJson(res, 409, { error: 'not-web' })
+        return
+      }
+      let createShortcut = false
+      try {
+        const payload = await readJsonBody(req, MAX_ACTION_BODY_BYTES)
+        createShortcut = payload?.createShortcut === true
+      } catch {
+        createShortcut = false
+      }
+      const activation = await readRemoteActivationState(flowsDirectory)
+      if (isRemoteActivationActive(activation)) {
+        sendJson(res, 409, { error: 'activation-in-progress', activation })
+        return
+      }
+      const tailscale = await detectTailscale()
+      if (!tailscale.ready) {
+        sendJson(res, 409, { error: 'tailscale-not-ready', tailscale })
+        return
+      }
+      await startRemoteActivation({ flowsDirectory, ctx, logger: ctx.logger, createShortcut })
+      sendJson(res, 202, { ok: true })
+    } catch (error) {
+      ctx.logger?.error?.(`session-flows: could not start remote activation: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+      sendJson(res, 500, { error: 'remote-activation-failed' })
+    }
+  }
+
+  async function handleRemoteDisable(req, res) {
+    if (!requireAction(req, res, DISABLE_REMOTE_ACTION)) return
+    try {
+      if (!remoteAlreadyActive()) {
+        sendJson(res, 409, { error: 'not-remote' })
+        return
+      }
+      const activation = await readRemoteActivationState(flowsDirectory)
+      if (activation?.phase !== 'started') {
+        sendJson(res, 409, { error: 'remote-not-managed' })
+        return
+      }
+      if (remoteShutdownScheduled) {
+        sendJson(res, 202, { ok: true })
+        return
+      }
+      remoteShutdownScheduled = true
+      sendJson(res, 202, { ok: true })
+      setTimeout(() => {
+        try {
+          ctx.logger?.warn?.('session-flows: remote DSH Web host shutdown requested from the panel')
+          process.kill(process.pid, 'SIGTERM')
+        } catch (error) {
+          remoteShutdownScheduled = false
+          ctx.logger?.error?.(
+            `session-flows: could not stop the remote DSH Web host: ${error instanceof Error ? error.stack ?? error.message : String(error)}`,
+          )
+        }
+      }, 1000)
+    } catch (error) {
+      remoteShutdownScheduled = false
+      ctx.logger?.error?.(
+        `session-flows: could not handle remote host shutdown: ${error instanceof Error ? error.stack ?? error.message : String(error)}`,
+      )
+      sendJson(res, 500, { error: 'remote-disable-failed' })
+    }
+  }
+
+  ctx.effect(() => {
+    let server
+    let timer
+    let closed = false
+    const start = () => {
+      if (closed) return
+      try {
+        server = startDshEdgeProxy({ targetOrigin: ctx.webServer.getOrigin(), logger: ctx.logger })
+        edgeProxyServer = server
+      } catch {
+        timer = setTimeout(start, 250)
+      }
+    }
+    start()
+    return () => {
+      closed = true
+      if (timer !== undefined) clearTimeout(timer)
+      server?.close()
+      if (edgeProxyServer === server) edgeProxyServer = null
+    }
+  }, 'session-flows: normalize Android PWA navigation')
 
   async function handleSaveInstructions(req, res) {
     try {
@@ -507,6 +835,26 @@ export function apply(ctx, config) {
     }
   }
 
+  async function handleDeleteFlow(req, res) {
+    if (!requireAction(req, res, DELETE_FLOW_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_ACTION_BODY_BYTES)
+      const deleted = await deleteFlow(flowsDirectory, payload.flowId)
+      await promptManager.sync()
+      await toolManager.sync()
+      broadcast({ type: 'flows' })
+      sendJson(res, 200, { deleted: true, flowId: deleted.flowId })
+    } catch (error) {
+      const status = Number.isInteger(error?.status) ? error.status : 400
+      if (status >= 500) {
+        ctx.logger?.error?.(`session-flows: could not delete flow: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+      }
+      sendJson(res, status, {
+        error: typeof error?.code === 'string' ? error.code : 'flow-delete-failed',
+      })
+    }
+  }
+
   async function handleCreateSession(req, res) {
     if (!requireAction(req, res, CREATE_SESSION_ACTION)) return
     try {
@@ -543,6 +891,130 @@ export function apply(ctx, config) {
       }
       sendJson(res, status, { error: typeof error?.code === 'string' ? error.code : 'ai-generation-failed' })
     }
+  }
+
+  async function handleSaveModel(req, res) {
+    if (!requireAction(req, res, SAVE_MODEL_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_MODEL_BODY_BYTES)
+      const saved = await modelStore.save(payload)
+      broadcast({ type: 'models' })
+      sendJson(res, 200, { model: saved })
+    } catch (error) {
+      const status = Number.isInteger(error?.status) ? error.status : 400
+      if (status >= 500) {
+        ctx.logger?.error?.(`session-flows: could not save the model: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+      }
+      sendJson(res, status, { error: typeof error?.code === 'string' ? error.code : 'model-save-failed' })
+    }
+  }
+
+  async function handleStartExplore(req, res) {
+    if (!requireAction(req, res, EXPLORE_ACTION)) return
+    try {
+      await directoryReady
+      const job = startExploreJob()
+      sendJson(res, 200, { jobId: job.id, status: job.status, stage: job.stage })
+    } catch (error) {
+      ctx.logger?.error?.(`session-flows: could not start the exploration: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+      sendJson(res, 500, { error: 'explore-start-failed' })
+    }
+  }
+
+  async function handleCancelExplore(req, res) {
+    if (!requireAction(req, res, CANCEL_EXPLORE_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_EXPLORE_BODY_BYTES)
+      const jobId = typeof payload.jobId === 'string' ? payload.jobId.trim() : ''
+      const job = exploreJobs.get(jobId)
+      if (job === undefined) {
+        sendJson(res, 404, { error: 'explore-job-not-found' })
+        return
+      }
+      if (job.status === 'running') {
+        job.status = 'cancelled'
+        job.finishedAt = Date.now()
+        job.controller.abort()
+        sendJson(res, 200, { cancelled: true, jobId, status: job.status })
+      } else {
+        sendJson(res, 200, { cancelled: false, jobId, status: job.status })
+      }
+    } catch (error) {
+      sendJson(res, Number.isInteger(error?.status) ? error.status : 400, {
+        error: typeof error?.code === 'string' ? error.code : 'explore-cancel-failed',
+      })
+    }
+  }
+
+  async function handleDiscardSuggestion(req, res) {
+    if (!requireAction(req, res, DISCARD_SUGGESTION_ACTION)) return
+    try {
+      const payload = await readJsonBody(req, MAX_EXPLORE_BODY_BYTES)
+      const discarded = await exploreStore.discard(payload.suggestionId)
+      broadcast({ type: 'explore' })
+      sendJson(res, 200, discarded)
+    } catch (error) {
+      sendJson(res, Number.isInteger(error?.status) ? error.status : 400, {
+        error: typeof error?.code === 'string' ? error.code : 'suggestion-discard-failed',
+      })
+    }
+  }
+
+  function startExploreJob() {
+    const jobId = `explore-${randomUUID()}`
+    const controller = new AbortController()
+    const timeoutSignal = AbortSignal.timeout(180_000)
+    const job = {
+      id: jobId,
+      status: 'running',
+      stage: 'reading',
+      createdAt: Date.now(),
+      finishedAt: null,
+      suggestionId: null,
+      error: null,
+      controller,
+    }
+    exploreJobs.set(jobId, job)
+    const signal = AbortSignal.any([controller.signal, timeoutSignal])
+    void (async () => {
+      try {
+        const suggestion = await generateExploreSuggestion(ctx, {
+          signal,
+          onStage: (stage) => {
+            if (job.status === 'running') job.stage = stage
+          },
+        })
+        if (job.status !== 'running') return
+        const saved = await exploreStore.add(suggestion)
+        job.suggestionId = saved.id
+        job.status = 'done'
+        job.finishedAt = Date.now()
+        broadcast({ type: 'explore' })
+      } catch (error) {
+        if (job.status !== 'running') return
+        if (controller.signal.aborted) {
+          job.status = 'cancelled'
+          job.error = null
+        } else if (timeoutSignal.aborted) {
+          job.status = 'error'
+          job.error = 'explore-timeout'
+        } else {
+          const code = typeof error?.code === 'string' ? error.code : 'ai-generation-failed'
+          job.status = 'error'
+          job.error = code
+          if (code === 'ai-unavailable' || code === 'ai-generation-failed' || code === 'explore-scan-failed' || code === 'explore-store-failed') {
+            ctx.logger?.error?.(`session-flows: exploration failed (${code}): ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+          }
+        }
+        job.finishedAt = Date.now()
+      } finally {
+        const cleanup = setTimeout(() => {
+          exploreJobs.delete(jobId)
+        }, 10 * 60_000)
+        cleanup.unref?.()
+      }
+    })()
+    return job
   }
 
   async function handleDecideAction(req, res) {
@@ -715,6 +1187,72 @@ function collectSessionIds(flows) {
     }
   }
   return ids
+}
+
+async function servePwa(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { ...PWA_SECURITY_HEADERS, Allow: 'GET, HEAD' })
+    res.end()
+    return
+  }
+
+  const url = new URL(req.url ?? '/', 'http://localhost')
+  if (url.pathname === PWA_ROUTE) {
+    res.writeHead(308, { ...PWA_SECURITY_HEADERS, Location: `${PWA_ROUTE}/` })
+    res.end()
+    return
+  }
+  if (!url.pathname.startsWith(`${PWA_ROUTE}/`)) {
+    pwaNotFound(res)
+    return
+  }
+
+  let relative
+  try {
+    relative = decodeURIComponent(url.pathname.slice(PWA_ROUTE.length))
+  } catch {
+    pwaNotFound(res)
+    return
+  }
+  if (relative === '' || relative === '/') relative = '/index.html'
+  if (relative.endsWith('/')) relative += 'index.html'
+
+  const target = path.resolve(PWA_DIRECTORY, `.${relative}`)
+  if (target !== PWA_DIRECTORY && !target.startsWith(PWA_DIRECTORY + path.sep)) {
+    pwaNotFound(res)
+    return
+  }
+
+  let data
+  try {
+    data = await readFile(target)
+  } catch (error) {
+    if (error?.code === 'ENOENT' && path.extname(relative) === '') {
+      try {
+        data = await readFile(path.join(PWA_DIRECTORY, 'index.html'))
+      } catch {
+        pwaNotFound(res)
+        return
+      }
+    } else {
+      pwaNotFound(res)
+      return
+    }
+  }
+
+  const contentType = PWA_CONTENT_TYPES.get(path.extname(relative).toLowerCase()) ?? 'application/octet-stream'
+  res.writeHead(200, {
+    ...PWA_SECURITY_HEADERS,
+    'Content-Type': contentType,
+    'Cache-Control': 'no-cache',
+  })
+  if (req.method === 'HEAD') res.end()
+  else res.end(data)
+}
+
+function pwaNotFound(res) {
+  res.writeHead(404, { ...PWA_SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
+  res.end('Not found')
 }
 
 function sendFailure(error) {

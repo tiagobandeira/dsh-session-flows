@@ -7,6 +7,28 @@ flow prompt into each agent's context, gives agents flow tools for asynchronous
 agent-to-agent conversations, and shows unread-message and pending-request
 notifications.
 
+## PWA shortcut
+
+The panel header has **Open PWA**. It shows the link to the PWA route of this
+DSH Web host (`/session-flows-app/`), a locally generated QR for the phone, and
+whether the local Android proxy is running. The QR has no login token and is not
+the DSH pairing QR. Installing the plugin does not start or stop the DSH host. If the host
+is accessed through a public address known to DSH, the QR uses it; otherwise the
+dialog shows the local link and warns that the phone cannot reach it.
+In DSH Desktop, this button is disabled and says it only works in the DSH Web
+version.
+For a local-only DSH Web host, the panel also offers **Enable remote device**.
+It verifies Tailscale before changing anything. If Tailscale is
+missing or not connected, it shows an error with a tutorial link and leaves the
+current host running. On Windows, after confirmation, it replaces the host with
+an HTTPS instance and opens the new window; the old tab disconnects.
+The warning can remember "don't ask again" in the browser, and on Windows it can
+create a Desktop shortcut that starts the HTTPS host directly next time.
+When the remote HTTPS host is active, the panel offers **Disable remote device**
+instead; after confirmation it stops that host. The PWA can be used in a
+browser over plain HTTP on a private tailnet, but installing it still requires
+HTTPS.
+
 ## Contact chat
 
 - The session selector is a set of **scrollable tabs**; each tab shows the session

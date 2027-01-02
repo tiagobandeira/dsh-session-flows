@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
   [int]$Port = 3080,
+  [int]$EdgeBackendPort = 3098,
   [switch]$AllowLan,
   [switch]$NoHttps
 )
@@ -96,7 +97,7 @@ if ($ownerDshHome) {
 }
 
 if (Get-Process -Name 'DeepSeek Harness' -ErrorAction SilentlyContinue) {
-  throw 'Close DeepSeek Harness completely, including its tray icon, before starting the Web host. The Desktop and Web hosts must not operate the same Sessions at the same time.'
+  throw 'A DeepSeek Harness Web or Desktop host is already running. If you are already using DSH Web, do not run this helper: in the plugin use Open PWA for an already-public host, or Enable remote device to hand off a local-only host. The helper starts a separate Web host for the Desktop-first setup; it is not an enable-mobile switch. To restart the current Web host (which interrupts its sessions), run restart-mobile.cmd.'
 }
 $listener = $null
 try {
@@ -111,6 +112,8 @@ if ($listener) {
 
 $bindHost = $null
 $browserUrl = $null
+$pwaUrl = $null
+$serveResult = $null
 $appArguments = @()
 if ($AllowLan) {
   $bindHost = Find-LanAddress
@@ -130,7 +133,7 @@ if ($AllowLan) {
     $helper = Join-Path $PSScriptRoot 'tailscale-serve.ps1'
     if (Test-Path -LiteralPath $resultPath) { Remove-Item -LiteralPath $resultPath -Force }
     if (Test-Path -LiteralPath $helper) {
-      $argumentLine = "-NoProfile -ExecutionPolicy Bypass -File `"$helper`" -Port $Port -ResultPath `"$resultPath`""
+      $argumentLine = "-NoProfile -ExecutionPolicy Bypass -File `"$helper`" -Port $Port -FrontBackendPort $EdgeBackendPort -ResultPath `"$resultPath`""
       try {
         $null = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList $argumentLine
       } catch {
@@ -143,6 +146,7 @@ if ($AllowLan) {
         if ($serveResult.ok -and $serveResult.dnsName) {
           $bindHost = '127.0.0.1'
           $browserUrl = "https://$($serveResult.dnsName)/"
+          $pwaUrl = "${browserUrl}session-flows-app/"
           $appArguments = @('--public-url', $browserUrl, '--trusted-host', $serveResult.dnsName)
           $httpsReady = $true
         } else {
@@ -165,14 +169,19 @@ if ($AllowLan) {
 
 Write-Host ''
 Write-Host "DSH Web profile: $browserUrl"
+if ($pwaUrl) {
+  Write-Host "Session flows PWA: $pwaUrl"
+}
 Write-Host 'The PC browser should open the tokenized startup URL from the terminal output.'
 Write-Host 'In the Web app, open Settings -> Remote connection to create the QR code or approve a pairing request.'
-Write-Host 'The phone uses the DSH Web UI; the sidebar entry "Fluxos" is this plugin.'
+Write-Host 'The phone can use the DSH Web UI or the PWA route; use Session flows -> Abrir PWA in the plugin for its link and QR.'
+Write-Host 'This helper is optional: if DSH Web is already running and public, the plugin needs no script. It only starts a separate Web host for the Desktop-first mobile setup.'
 Write-Host 'Do not run the Desktop app and this Web host against the same Sessions at the same time.'
 Write-Host 'To stop the Web host later, run stop-mobile.cmd. To restart it, run restart-mobile.cmd.'
 Write-Host ''
 
 $env:ELECTRON_RUN_AS_NODE = '1'
+$env:DSH_SESSION_FLOWS_EDGE_PORT = "$EdgeBackendPort"
 Set-Location $(if ($ownerHome) { $ownerHome } else { $env:USERPROFILE })
 & $exe $bin --profile web --host $bindHost --port $Port @appArguments
 exit $LASTEXITCODE

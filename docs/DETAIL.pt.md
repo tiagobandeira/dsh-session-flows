@@ -8,6 +8,28 @@ oferece ferramentas de fluxo para os agentes conversarem entre si com respostas
 assíncronas e mostra notificações de mensagens não lidas e de solicitações em
 andamento.
 
+## Atalho PWA
+
+O cabeçalho do painel tem **Abrir PWA**. Ele mostra o link da rota PWA deste
+host DSH Web (`/session-flows-app/`), um QR gerado localmente para o celular e
+se o proxy local (Android) está rodando. O QR não tem token de login e não é o
+QR de pareamento do DSH. Instalar o plugin não inicia nem para o host do DSH. Se o host
+for acessado por um endereço público conhecido pelo DSH, o QR usa esse
+endereço; caso contrário, o diálogo mostra o link local e avisa que o celular
+não alcança esse endereço.
+No DSH Desktop, esse botão fica desabilitado e informa que só funciona na
+versão Web do DSH.
+Para um host DSH Web local-only, o painel também oferece **Ativar dispositivo
+remoto**. Ele verifica o Tailscale antes de mudar qualquer coisa. Se o Tailscale
+não estiver instalado ou conectado, mostra erro e o link do tutorial, deixando o
+host atual rodando. No Windows, depois da confirmação, substitui o host por uma
+instância HTTPS e abre a nova janela; a aba antiga desconecta.
+O aviso pode lembrar "não perguntar novamente" no navegador e, no Windows, criar
+um atalho no Desktop que inicia o host HTTPS direto na próxima vez.
+Quando o host HTTPS remoto está ativo, o painel oferece **Desativar dispositivo
+remoto**; ao confirmar, ele encerra esse host. A PWA pode ser usada no navegador
+por HTTP em uma tailnet privada, mas instalar continua exigindo HTTPS.
+
 ## Chat do contato
 
 - O seletor de sessão é um conjunto de **abas roláveis**; cada aba mostra o nome

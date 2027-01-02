@@ -48,7 +48,7 @@ permite que elas se peçam coisas — sem criar um novo orquestrador por fora.
 
 | Camada | O que usa |
 |---|---|
-| Runtime | DeepSeek Harness `0.3.0-rc.2` |
+| Runtime | DeepSeek Harness `0.3.0-rc.2` e `0.4.0-rc.2` |
 | Plugin | Cordis (host) + DSH Web client |
 | Backend | JavaScript ESM em Node.js, APIs de sessões/agentes/workspaces do DSH, SSE |
 | UI | Plugin de cliente Web do DSH, React e CSS |
@@ -61,7 +61,11 @@ modelo configurado no DSH; os agentes continuam usando o modelo de cada sessão.
 
 ## Instalação
 
-Requisitos: DeepSeek Harness `0.3.0-rc.2` (testado nessa versão).
+Requisitos: DeepSeek Harness `0.3.0-rc.2` ou `0.4.0-rc.2`. O plugin mantém a
+compatibilidade do diretório do workspace para as duas linhas.
+O host DSH Web precisa rodar em uma versão de Node aceita pelo DSH instalado.
+No DSH `0.4.0-rc.2`, `engines.node` é `^24.22.3 || >=26.13.1`. Um Node fora da
+faixa pode fazer `npx @deepseek-ai/dsh web` falhar ao resolver o pacote.
 
 ```bash
 git clone https://github.com/tiagobandeira/dsh-session-flows.git
@@ -72,9 +76,47 @@ habilite o plugin e procure **Fluxos** na barra lateral.
 
 O pacote ainda não está publicado no npm; a instalação é pelo clone/local.
 
-Para usar a interface Web no celular, instale o plugin no perfil `web` e siga o
-**[tutorial de Web e mobile](docs/WEB-MOBILE.pt.md)**. Se seus fluxos ficarem em
-outra pasta, ajuste `flowsDir` na configuração do plugin.
+Instalar ou habilitar o plugin não inicia, substitui nem envolve o host do DSH.
+Habilitá-lo em um perfil DSH Web em execução acrescenta o painel Fluxos e a rota
+PWA `/session-flows-app/` ao mesmo host; a interface normal do DSH Web continua
+funcionando. A ação explícita **Ativar dispositivo remoto**, descrita abaixo, só
+substitui um host local-only depois da confirmação do usuário.
+
+Use **Fluxos → Abrir PWA** para ver o link, o QR para o celular e o status do
+proxy local (Android). O QR só abre a rota da PWA; não tem token de login e não
+substitui o pareamento do DSH. Se você já publica o DSH Web (Tailscale ou um
+proxy reverso), não precisa do script mobile: o mesmo botão funciona nesse
+host. Se você usa normalmente o DSH Desktop, é necessário um host Web separado
+para o celular; o helper opcional do Windows no
+**[tutorial de Web e mobile](docs/WEB-MOBILE.pt.md)** sobe esse host e fecha o
+Desktop, porque Desktop e Web não devem operar as mesmas sessões ao mesmo
+tempo. Se seus fluxos ficarem em outra pasta, ajuste `flowsDir` na configuração
+do plugin.
+No DSH Desktop, **Abrir PWA** fica desabilitado com a mensagem de que só
+funciona na versão Web do DSH.
+Se este host DSH Web foi iniciado só em loopback, use **Ativar dispositivo
+remoto** no mesmo painel. Com o Tailscale conectado, o Windows substitui o host
+atual por uma nova instância HTTPS depois da confirmação, abre a nova janela
+HTTPS e desconecta a aba antiga. Se o Tailscale não estiver instalado ou
+conectado, o diálogo avisa e leva ao tutorial sem reiniciar nada. No Linux/macOS
+o diálogo mostra os comandos. Você não precisa abrir a pasta do plugin nem
+rodar `start-mobile`; essa ação é separada da instalação do plugin.
+O caminho HTTPS também exige **HTTPS Certificates** ativado no admin do Tailscale
+(DNS); sem isso o Serve falha e o host atual continua rodando.
+A ação aparece quando o painel é aberto no endereço de loopback (por exemplo
+`http://127.0.0.1:3080`); ela fica intencionalmente oculta numa página acessada
+remotamente. No host HTTPS remoto, o painel oferece **Desativar dispositivo
+remoto**; ao confirmar, ele encerra esse host e o Tailscale Serve continua
+configurado.
+No diálogo de confirmação, **Não perguntar novamente** guarda a escolha neste
+navegador: as ativações seguintes pulam o aviso quando o Tailscale está pronto.
+**Criar atalho no Desktop** (Windows) cria um atalho que inicia o host HTTPS
+direto com o mesmo perfil; o Tailscale Serve precisa continuar configurado, e o
+host local deve estar fechado antes de usar o atalho. Limpar os dados do site no
+navegador restaura o aviso.
+A PWA autônoma do Session flows pode ser usada no navegador por HTTP na tailnet;
+instalar e usar offline continuam exigindo HTTPS (ou localhost). O uso local não
+precisa de Tailscale.
 
 ## Uso rápido
 
@@ -90,14 +132,23 @@ Detalhes de cada recurso: **[DETAIL.pt.md](docs/DETAIL.pt.md)**.
 ## Web e mobile
 
 O plugin é voltado ao cliente Web do DSH. Os scripts em
-**[scripts/windows](scripts/windows/)** sobem o host Web no Windows (usando o
-DSH Desktop instalado), configuram Tailscale Serve e ajudam a abrir a interface
-no celular.
+**[scripts/windows](scripts/windows/)** são um helper opcional do Windows para
+quem usa primeiro o Desktop: eles sobem o host Web (usando o DSH Desktop
+instalado), configuram Tailscale Serve e ajudam a abrir a interface no celular.
 
-Eles são **opcionais** e específicos de Windows + Tailscale; o guia explica o
-que cada um faz, os comandos manuais para outros sistemas e como usar a conta
-DeepSeek e o pareamento do DSH com segurança:
+Nenhum script é necessário para a interface padrão do DSH Web nem para um host
+DSH Web que já esteja público. O guia explica o que cada um faz, os comandos
+manuais para outros sistemas e como usar a conta DeepSeek e o pareamento do DSH
+com segurança:
 **[docs/WEB-MOBILE.pt.md](docs/WEB-MOBILE.pt.md)**.
+Se você já está usando o DSH Web, não rode `start-mobile`; o trabalho dele é
+subir um host Web separado no cenário “Desktop primeiro”. Use **Abrir PWA** no
+plugin. O `restart-mobile` reinicia esse host de propósito e interrompe as
+sessões Web atuais.
+
+A **PWA do Session flows** é um companheiro mobile-first servido pelo plugin em
+`/session-flows-app/`. Ela também abre no navegador do PC, mas o layout continua
+sendo o mobile; um layout específico para PC fica para depois.
 
 ## Segurança
 
@@ -124,8 +175,10 @@ completo.
   ele. Clique em uma mensagem abre a conversa de origem.
 - A criação com IA exige sessões existentes; o plugin não cria sessões novas.
 - O plugin é de cliente Web; não é uma tela nativa do Desktop.
-- Testado no DSH `0.3.0-rc.2`; versões novas do DSH podem mudar APIs usadas pelo
-  plugin.
+- Suporta DSH `0.3.0-rc.2` e `0.4.0-rc.2`; versões novas do DSH podem mudar APIs
+  usadas pelo plugin. Veja o
+  [guia de compatibilidade com o DSH](docs/DSH-COMPATIBILITY.pt.md) para as
+  superfícies revisadas e o checklist de lançamento.
 - O Grupo evita conteúdo longo e markdown; a conversa completa fica no chat do
   contato.
 
@@ -151,21 +204,29 @@ Forks para uso pessoal ou empresarial são permitidos sob MIT. Leia
 - [Details in English](docs/DETAIL.en.md)
 - [Documentação em chinês](docs/DETAIL.zh.md)
 - [Como rodar o DSH Web e acessar pelo celular](docs/WEB-MOBILE.pt.md)
+- [Compatibilidade com o DSH e checklist de revisão](docs/DSH-COMPATIBILITY.pt.md)
+- [Changelog](CHANGELOG.md)
 
 ## Capturas
 
-As capturas usam os fluxos de exemplo do desenvolvimento. A interface segue o
-locale do DSH: inglês no desktop, português no celular.
+As capturas usam os fluxos de exemplo do desenvolvimento. A imagem do desktop
+mostra o painel do plugin dentro do DSH. As imagens do celular mostram a PWA do
+Session flows, um companheiro mobile-first; ela também abre no navegador do PC,
+mas mantém o layout mobile. A interface da PWA está em português.
 
 ### Desktop
 
 <img src="docs/images/session-flows-desktop.png" alt="Session flows no desktop: contatos, abas de sessão e conversa">
 
-### Celular
+### Celular (PWA)
 
-| Contatos | Chat do contato |
+| Conversas | Chat do contato |
 | --- | --- |
-| <img src="docs/images/session-flows-mobile-contacts.jpg" width="280" alt="Contatos do Session flows no celular"> | <img src="docs/images/session-flows-mobile-chat.jpg" width="280" alt="Chat do contato no celular"> |
+| <img src="docs/images/session-flows-mobile-contacts.jpg" width="280" alt="PWA do Session flows: lista de conversas no celular"> | <img src="docs/images/session-flows-mobile-chat.jpg" width="280" alt="PWA do Session flows: chat do contato no celular"> |
+
+| Grupo | Explorar |
+| --- | --- |
+| <img src="docs/images/session-flows-mobile-group.jpg" width="280" alt="PWA do Session flows: atividade do grupo no celular"> | <img src="docs/images/session-flows-mobile-explore.jpg" width="280" alt="PWA do Session flows: modelos do Explorar no celular"> |
 
 ## Licença
 
