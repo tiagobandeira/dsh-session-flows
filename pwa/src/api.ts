@@ -12,6 +12,10 @@ import type {
   PairingCredential,
   PairingStatus,
   PairingTicket,
+  PushDevice,
+  PushPreferencesPatch,
+  PushPresenceUpdate,
+  PushStatusResponse,
 } from './types'
 import type {
   ExploreJob,
@@ -48,6 +52,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       method: init.method ?? 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
+      keepalive: init.keepalive,
       signal: init.signal,
       headers: {
         Accept: 'application/json',
@@ -300,6 +305,58 @@ export async function markSessionRead(sessionId: string): Promise<void> {
     body: JSON.stringify({ sessionId }),
   })
   if (typeof payload?.read !== 'number') throw new ApiError('response')
+}
+
+export function fetchPushStatus(clientId: string): Promise<PushStatusResponse> {
+  const query = new URLSearchParams({ clientId })
+  return request<PushStatusResponse>(`${API}/push/status?${query.toString()}`)
+}
+
+export async function registerPushSubscription(
+  clientId: string,
+  subscription: PushSubscriptionJSON,
+): Promise<PushDevice> {
+  const payload = await request<{ device: PushDevice }>(`${API}/push/subscribe`, {
+    method: 'POST',
+    headers: { 'X-Session-Flows-Action': 'subscribe-push' },
+    body: JSON.stringify({ clientId, subscription }),
+  })
+  if (payload?.device === undefined) throw new ApiError('response')
+  return payload.device
+}
+
+export async function savePushPreferences(
+  clientId: string,
+  patch: PushPreferencesPatch,
+): Promise<PushDevice> {
+  const payload = await request<{ device: PushDevice }>(`${API}/push/preferences`, {
+    method: 'POST',
+    headers: { 'X-Session-Flows-Action': 'save-push-preferences' },
+    body: JSON.stringify({ clientId, ...patch }),
+  })
+  if (payload?.device === undefined) throw new ApiError('response')
+  return payload.device
+}
+
+export async function sendTestPush(clientId: string): Promise<void> {
+  const payload = await request<{ sent?: boolean }>(`${API}/push/test`, {
+    method: 'POST',
+    headers: { 'X-Session-Flows-Action': 'test-push' },
+    body: JSON.stringify({ clientId }),
+  })
+  if (payload?.sent !== true) throw new ApiError('response')
+}
+
+export async function reportPushPresence(
+  clientId: string,
+  presence: PushPresenceUpdate,
+): Promise<void> {
+  await request(`${API}/push/presence`, {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'X-Session-Flows-Action': 'push-presence' },
+    body: JSON.stringify({ clientId, ...presence }),
+  })
 }
 
 export class PairingError extends Error {

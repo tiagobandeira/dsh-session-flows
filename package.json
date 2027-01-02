@@ -22,7 +22,7 @@
     "dsh": "^0.3.0-rc.2 || ^0.4.0-rc.2"
   },
   "scripts": {
-    "test": "node --test --test-isolation=none test/workspace-compat.test.mjs test/remote-serve.test.mjs test/pwa-ids.test.mjs"
+    "test": "node --test --test-isolation=none test/workspace-compat.test.mjs test/remote-serve.test.mjs test/pwa-ids.test.mjs test/push.test.mjs"
   },
   "type": "module",
   "main": "./index.js",
@@ -60,5 +60,8 @@
         "@deepseek-ai/dsh-client-ui-workspace"
       ]
     }
+  },
+  "dependencies": {
+    "web-push": "^4.0.0"
   }
 }

@@ -41,6 +41,9 @@ orchestrator.
 - Action requests with user confirmation; the target session still uses DSH's
   native approvals.
 - AI flow generation from existing sessions.
+- Optional **phone notifications** from the PWA for DSH permission prompts,
+  Session flows authorizations, and contact replies to messages you sent from
+  the PWA — with per-category and per-flow controls.
 
 ## Technologies
 
@@ -50,12 +53,15 @@ orchestrator.
 | Plugin | Cordis (host) + DSH Web client |
 | Backend | JavaScript ESM on Node.js, DSH session/agent/workspace APIs, SSE |
 | UI | DSH Web client plugin, React, CSS |
-| Data | Flow JSON files in the profile folder; activity/request state in `.state` |
+| Data | Flow JSON files in the profile folder; activity/request/push state in `.state` |
 | Remote access (optional) | DSH Web, Tailscale Serve/MagicDNS, Remote connection pairing |
+| Phone notifications (optional) | Web Push with [`web-push`](https://github.com/web-push-libs/web-push); VAPID keys generated for the profile |
 | Windows automation (optional) | PowerShell + `.cmd` wrappers |
 
-No third-party npm runtime dependencies. AI flow generation uses the model
-configured in DSH; agents keep using each session's own model.
+The only third-party npm runtime dependency is `web-push`, used by the optional
+phone notifications. Run `npm install` in the plugin folder after cloning or
+pulling. AI flow generation uses the model configured in DSH; agents keep
+using each session's own model.
 
 ## Installation
 
@@ -67,6 +73,8 @@ Node can make `npx @deepseek-ai/dsh web` fail while resolving the package.
 
 ```bash
 git clone https://github.com/tiagobandeira/dsh-session-flows.git
+cd dsh-session-flows
+npm install
 ```
 
 In DSH, open **Plugins → Add plugin**, point to this repository folder, enable
@@ -150,6 +158,15 @@ The installable **Session flows PWA** is a mobile-first companion served by the
 plugin at `/session-flows-app/`. It can also be opened in a desktop browser, but
 the layout remains the mobile layout; a dedicated PC layout is future work.
 
+On the phone, the PWA can enable **notifications** in
+**Configurações → Notificações**: DSH permission prompts, Session flows
+authorizations and finished replies to messages sent from the PWA. It needs
+HTTPS and a host that stays running and awake; Android Google Chrome is the
+primary target, while iPhone/iPad requires iOS 16.4+ and installation to the
+Home Screen. Notifications show only the type, contact and flow — no message
+content or tool arguments — and sound/vibration/color follow the phone's system
+settings. See the [Web and mobile tutorial](docs/WEB-MOBILE.md#push-notifications-on-the-phone-optional).
+
 ## Security
 
 - The plugin does not approve actions on its own: a `session_flow_action`
@@ -163,6 +180,11 @@ the layout remains the mobile layout; a dedicated PC layout is future work.
   the conversations.
 - Credentials, models, and flow files belong to your DSH profile. None of that
   is included in this repository.
+- Push subscriptions and per-device notification preferences live in
+  `<flowsDir>/.state/push.json` (owner-only permissions) on the host. The host
+  accepts only browser push service endpoints and sends generic alerts; message
+  text and tool arguments are never included. Notifications are suppressed for
+  the device already viewing the relevant screen.
 
 For remote access, prefer **Tailscale Serve** (within your tailnet) and DSH's
 **Settings → Remote connection** pairing; do not use Funnel, port forwarding, or
@@ -188,6 +210,11 @@ can influence the language or tone of responses.
   surfaces and the release checklist.
 - The Group avoids long content and markdown; the full conversation stays in the
   contact chat.
+- Phone notifications need HTTPS for the PWA origin and a running, awake host.
+  V1 covers DSH permissions, Session flows authorizations and replies to
+  messages initiated in the PWA; user questions, custom agent notifications,
+  notification history, quiet hours, native approvals inside the PWA and
+  cross-device settings sync are not included.
 
 ## Contributing
 

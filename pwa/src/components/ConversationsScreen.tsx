@@ -4,6 +4,7 @@ import { TabHeader } from './TabHeader'
 
 interface ConversationsScreenProps {
   flow: Flow | null
+  flowMuted?: boolean
   states: Map<string, AgentState>
   unreadByAgent: Map<string, number>
   latestByAgent: Map<string, ActivityEvent>
@@ -15,6 +16,7 @@ interface ConversationsScreenProps {
 
 export function ConversationsScreen({
   flow,
+  flowMuted = false,
   states,
   unreadByAgent,
   latestByAgent,
@@ -26,7 +28,7 @@ export function ConversationsScreen({
   const agents = flow?.agents ?? []
   return (
     <>
-      <TabHeader title="Conversas" flowName={flow?.name ?? 'Sem fluxo'} onMenu={onMenu} onFlow={onFlow} />
+      <TabHeader title="Conversas" flowName={flow?.name ?? 'Sem fluxo'} flowMuted={flowMuted} onMenu={onMenu} onFlow={onFlow} />
       <main className="conversation-list">
         {agents.length === 0 ? (
           <div className="empty-state">

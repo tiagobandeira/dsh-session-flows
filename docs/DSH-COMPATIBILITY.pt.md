@@ -51,6 +51,12 @@ avaliação.
 - **Outros guias:** as demais entradas não mudaram uma superfície listada
   abaixo. Mudanças de timer, APIs novas de agente e mudanças de
   workspace-follow/UI não são usadas diretamente por este plugin.
+- **Notificações push:** o notificador de push também lê os eventos de sessão
+  `approval/asked`, `approval/decided`, `turn/start` e `turn/end`. O par de
+  auditoria de aprovação foi confirmado nos pacotes instalados do DSH
+  `0.4.0-rc.2` e no pacote publicado
+  `@deepseek-ai/dsh-user-approval@0.3.0-rc.2`. A entrega Web Push em aparelho
+  físico não é coberta pelos testes automatizados nem pelo host isolado.
 
 ## Superfícies do DSH usadas
 
@@ -90,7 +96,7 @@ item abaixo. Procure também pelos nomes dos símbolos antes e depois da mudanç
 | --- | --- |
 | `agent/created`, `agent/disposed` | `index.js` |
 | `api-session/status` | `index.js` |
-| `session/event` com `user/message`, `assistant/message`, `session/title`, `tool/call`, `tool/result` | `index.js`, `lib/flow-requests.js`, `lib/conversation.js` |
+| `session/event` com `user/message`, `assistant/message`, `session/title`, `tool/call`, `tool/result`, `turn/start`, `turn/end`, `approval/asked`, `approval/decided` | `index.js`, `lib/flow-requests.js`, `lib/conversation.js`, `lib/push-notifier.js` |
 | `agent/inbox/inserted`, `agent/inbox/claimed`, `agent/inbox/discarded` | `index.js` |
 
 ### Web Host e processo
@@ -195,6 +201,10 @@ Testes: npm test + cenários manuais ...
 - Os testes automáticos são isolados do host do DSH. Eles exercitam os ramos de
   compatibilidade de workspace do plugin, não uma sessão completa da interface
   do DSH.
+- Os testes de push usam um serviço de push falso e um armazenamento temporário.
+  Cobrem persistência de assinatura, filtragem, presença, cancelamento de
+  aprovação e remoção de assinatura expirada, mas não a entrega real por
+  FCM/APNs, a exibição pelo sistema operacional nem um celular físico.
 - O plugin ainda não tem CI. Os smoke tests do Host e da interface Web são
   manuais.
 - O `npm test` usa o test runner do Node com isolamento em processo. Use a versão

@@ -4,6 +4,7 @@ import { TabHeader } from './TabHeader'
 
 interface ApprovalsScreenProps {
   flow: Flow | null
+  flowMuted?: boolean
   notifications: NotificationsPayload
   nativeGroups: NativeApprovalGroup[]
   decidingId: string | null
@@ -15,6 +16,7 @@ interface ApprovalsScreenProps {
 
 export function ApprovalsScreen({
   flow,
+  flowMuted = false,
   notifications,
   nativeGroups,
   decidingId,
@@ -26,7 +28,7 @@ export function ApprovalsScreen({
   const actions = actionsForFlow(notifications.actions, flow?.id ?? null)
   return (
     <>
-      <TabHeader title="Aprovações" flowName={flow?.name ?? 'Sem fluxo'} onMenu={onMenu} onFlow={onFlow} />
+      <TabHeader title="Aprovações" flowName={flow?.name ?? 'Sem fluxo'} flowMuted={flowMuted} onMenu={onMenu} onFlow={onFlow} />
       <main className="approvals">
         {decisionError !== '' ? <p className="approval-error" role="alert">{decisionError}</p> : null}
         {actions.map((action) => (

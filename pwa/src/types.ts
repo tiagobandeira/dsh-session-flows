@@ -249,3 +249,33 @@ export interface PairingCredential {
   id: string
   secret: string
 }
+
+export type PushCategory = 'dshPermission' | 'pluginAuthorization' | 'reply'
+export type PushCategories = Record<PushCategory, boolean>
+
+export interface PushDevice {
+  clientId: string | null
+  enabled: boolean
+  categories: PushCategories
+  mutedFlowIds: string[]
+  hasSubscription: boolean
+}
+
+export interface PushStatusResponse {
+  publicKey: string
+  device: PushDevice
+  known: boolean
+}
+
+export interface PushPreferencesPatch {
+  enabled?: boolean
+  categories?: Partial<PushCategories>
+  mutedFlowIds?: string[]
+}
+
+export interface PushPresenceUpdate {
+  visible: boolean
+  view?: string | null
+  flowId?: string | null
+  sessionId?: string | null
+}

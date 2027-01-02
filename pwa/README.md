@@ -18,6 +18,12 @@ plugin panel inside DSH remains the full desktop experience.
   separators and auto-follow/new-activity behavior.
 - **Aprovações** — plugin action requests (`Aprovar`/`Recusar`) and native DSH
   tool approvals that open in DSH Web.
+- **Notificações** — per-device Web Push controls: master switch, priority
+  cards for DSH permissions and Session flows authorizations, reply status
+  toggle, per-flow mute switches, test notification, first-activation
+  onboarding and the unavailable/blocked/insecure/error states. Per-flow mute
+  is also available from the flow drawer, and the current flow shows
+  **silenciado** in the app header.
 - **Fluxos → Gerenciar** — flow list with duplicate-name and unavailable-session
   warnings, invalid-file errors, actions to open/edit/edit instructions/delete,
   and new-flow / create-with-AI entry points.
@@ -71,6 +77,11 @@ the Host code, restart the DSH Web host (in the workspace setup,
 endpoints for models and for the on-demand session analysis; these also require
 a Host restart.
 
+The notifications release adds the root runtime dependency `web-push`; run
+`npm install` in the plugin folder (one level above `pwa/`) before starting the
+host. After changing Host code or the service worker, restart the host and
+reload the PWA so the new `sw.js` (cache `session-flows-shell-v7`) is installed.
+
 ## Test on the phone
 
 1. Use the DSH Web host that serves the plugin. If you already run DSH Web,
@@ -103,21 +114,26 @@ a Host restart.
 6. The app polls the official DSH pairing endpoints, receives its own Remote
    cookie and loads the flows. It opens the last selected flow, or, on first
    use, the flow with the latest activity.
-7. Open **Fluxos → Gerenciar** to manage flows. In the flow editor you can edit
+7. Optional: open **Configurações → Notificações**, turn on **Notificações neste
+   aparelho** and allow notifications. Use **Enviar notificação de teste** and
+   adjust categories or mute flows. HTTPS is required for service worker and
+   push; Android Chrome is the primary target. On iPhone/iPad, add the PWA to
+   the Home Screen first (iOS 16.4+) and follow the instructions in the screen.
+8. Open **Fluxos → Gerenciar** to manage flows. In the flow editor you can edit
    contacts and sessions, create real DSH sessions, fill the flow with AI and
    edit the flow instructions. The list also shows invalid files and their
    reasons; those are fixed in DSH Web.
-8. Open **Explorar** to see the default models, use one as a base, and choose
+9. Open **Explorar** to see the default models, use one as a base, and choose
    the DSH conversations for each contact. From a flow editor, the **⋯** menu
    can save that flow as a model without its sessions; it appears in **Meus
    modelos** and can be edited there.
-9. In **Explorar**, the **Meus modelos** section shows the models you saved.
+10. In **Explorar**, the **Meus modelos** section shows the models you saved.
    The **Meus modelos** editor lets you add a story, expected result, shared
    instructions, contacts, session hints and stages.
-10. Use **Gerados → “Me sugira um fluxo”** to analyze recent sessions and get a
+11. Use **Gerados → “Me sugira um fluxo”** to analyze recent sessions and get a
     suggested flow. The run shows its stages and can be cancelled; nothing is
     saved as a flow without your review.
-11. Close and reopen it to confirm that the installed app keeps its session.
+12. Close and reopen it to confirm that the installed app keeps its session.
 
 The browser and installed PWA can use different cookie stores. If Chrome is
 already signed in but the installed app shows **Forbidden**, use the in-app
@@ -167,8 +183,9 @@ in-app Remote connection flow.
   `/conversation`, `/prompt`, `/queue`, `/actions/decide`,
   `/notifications/read`, `/catalog`, `/flows`, `/flows/delete`,
   `/instructions`, `/sessions`, `/generate`, `/models`, `/explore`,
-  `/explore/job`, `/explore/cancel`, `/explore/discard`, and the SSE stream
-  `/api/session-flows/events`.
+  `/explore/job`, `/explore/cancel`, `/explore/discard`, the push routes
+  `/push/status`, `/push/subscribe`, `/push/preferences`, `/push/presence` and
+  `/push/test`, and the SSE stream `/api/session-flows/events`.
 - Flow management uses the same authenticated plugin endpoints as the DSH Web
   panel. Creating, editing, deleting, AI generation, session creation and
   instruction saves all happen through the Host. Native DSH approvals are never
@@ -204,6 +221,29 @@ in-app Remote connection flow.
   (HTML, built JS/CSS, icons, manifest, font). API, pairing and SSE requests are
   strictly network-only. Offline use is limited to the shell; no offline
   writes or approvals.
+- The service worker also handles `push` and `notificationclick`. A click on a
+  DSH permission opens DSH Web; a Session flows authorization opens the
+  Approvals tab; a reply opens the matching flow/conversation; a test opens
+  Notificações. If the PWA is already open, the worker focuses it and posts a
+  `session-flows:push-open` message instead of opening a second window.
+- Push subscriptions are created in the browser with `PushManager` and the
+  host's VAPID public key, then registered under a random per-device client ID
+  kept in `localStorage`. The host generates and persists the VAPID key pair in
+  `<flowsDir>/.state/push.json` (mode `0600`). Turning notifications off only
+  flips the server-side `enabled` flag; category and flow preferences are
+  retained.
+- The host notifies the device only when its category is on, the flow is not
+  muted, and the device is not already viewing the relevant conversation or
+  Approvals screen. The PWA reports presence every 10 seconds while active and
+  visible; presence expires in memory after 20 seconds. Notifications carry
+  only the type, contact/agent and flow; no conversation text or tool
+  arguments are sent.
+- Reply notifications are registered only for messages sent from the PWA
+  (`/prompt` with a flow), after the user message enters the session and the
+  turn ends with `completed` and assistant text. DSH permissions and plugin
+  authorizations wait 5 seconds before sending and are cancelled if resolved
+  first. Expired subscriptions (HTTP 404/410 from the push service) are removed
+  by the host.
 - The PWA sends chat messages through the same session-flows prompt API and
   can cancel only messages it queued itself (`managed` queue entries).
 - The Inter font is self-hosted; there are no third-party runtime scripts or
@@ -221,6 +261,11 @@ in-app Remote connection flow.
 - No offline writes or offline approvals. Native DSH session approvals keep
   using DSH Web.
 - The service worker never caches `/api/session-flows` responses.
+- Push endpoint URLs are validated against known browser push services (FCM,
+  Mozilla, Apple, WNS) before the host will send to them; the store is bounded
+  to a small number of devices and muted flow IDs. Push subscriptions and
+  preferences are owner-authenticated plugin API data; the VAPID public key is
+  the only key the PWA receives.
 - The PWA CSP is `default-src 'self'; script-src 'self'; style-src 'self'; ...`
   with no inline styles or scripts.
 
@@ -234,7 +279,7 @@ in-app Remote connection flow.
 - `public/` — manifest, service worker, icons and Inter font copied into the
   build.
 - `dist/` — built shell served by the plugin (committed).
-- `design/` — the five original phone prototypes, the management and Explorar
-  prototypes, their briefs and the readable extracted screen markup; reference
-  only, not served and not packaged.
+- `design/` — the five original phone prototypes, the management, Explorar and
+  Notificações prototypes, their briefs and the readable extracted screen
+  markup; reference only, not served and not packaged.
 - `index.html`, `vite.config.ts`, `tsconfig.json`, `package.json` — Vite setup.
